@@ -4,10 +4,10 @@
 
 设备纳管与采集、监控组件的双通道（systemd / Docker）部署与配置下发、集群部署、关系链路图与健康合成——从导入一份厂商 MIB 到在 Grafana 里看到图，全程不用手写一行采集配置。组件共 29 个在册、全部可部署（其中 Topology Exporter 与 Redfish Exporter 走 systemd 通道，登记状态为待生产校准）；其中 topology 与 redfish-exporter 走 systemd 通道（官方产物登记＋真部署验证，docker 通道无官方镜像、按政策关账）。
 
-[![GitHub stars](https://img.shields.io/badge/stars-0-181717?style=flat-square&logo=github)](https://github.com/Oumu33/mibui-fusion)
+[![GitHub stars](https://img.shields.io/badge/stars-181717?style=flat-square&logo=github)](https://github.com/Oumu33/snmp-mib-ui)
 ![Go](https://img.shields.io/badge/Go-1.26-00ADD8?style=flat-square&logo=go&logoColor=white)
 ![组件](https://img.shields.io/badge/组件-29-7c3aed?style=flat-square)
-![配置引擎](https://img.shields.io/badge/配置引擎-5-059669?style=flat-square)
+![配置引擎](https://img.shields.io/badge/配置引擎-3-059669?style=flat-square)
 
 ![关系链路图](docs/images/graph.png)
 
