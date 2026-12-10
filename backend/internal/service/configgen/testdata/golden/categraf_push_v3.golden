@@ -1,0 +1,95 @@
+# mibui-fusion 平台生成 categraf SNMP 插件配置（原生采集类，6.4.1；结构参照老平台 F24 口径、实现重写）
+# 引擎基准版本: v0.5.19（生成目标，不在注册表）| data_mode: push
+# 凭据引用记法 cred://<id>（定版点 7）：真实值仅 WP-04 通道层注入；credential_bearing=true → 落盘 0600
+# push 模式注记：categraf remote write 在本体 config.toml 的 [[writers]] 段——由同批第二产物按
+# 写入指向关联（categraf/writer_url）渲染（见生成结果 writer_dest）；本产物只含 input.snmp 插件配置。
+# 设备 agg-switch-02（192.168.10.9）周期 300s 模块 entity_health,if_mib,system_poll
+[[instances]]
+interval = "300s"
+agents = ["192.168.10.9:161"]
+timeout = "5s"
+version = 3
+sec_name = "monitoring"
+sec_level = "authPriv"
+auth_protocol = "SHA256"
+auth_password = "cred://2#auth"
+priv_protocol = "AES"
+priv_password = "cred://2#priv"
+  # [待验证标红] 无 v3 实测登记：本认证组合禁默认下发（6.1.2.2）
+labels = { device_id="2", module="entity_health,if_mib,system_poll", collector_instance="1" }
+[[instances.table]]
+name = "entPhySensorTable"
+oid = "1.3.6.1.2.1.99.1.1"
+[[instances.table.field]]
+name = "entPhySensorType"
+oid = "1.3.6.1.2.1.99.1.1.1.1.1"
+[[instances.table.field]]
+name = "entPhySensorValue"
+oid = "1.3.6.1.2.1.99.1.1.1.1.4"
+[[instances.table.field]]
+name = "entPhySensorOperStatus"
+oid = "1.3.6.1.2.1.99.1.1.1.1.5"
+[[instances.table]]
+name = "hrProcessorTable"
+oid = "1.3.6.1.2.1.25.3.3"
+[[instances.table.field]]
+name = "hrProcessorLoad"
+oid = "1.3.6.1.2.1.25.3.3.1.2"
+[[instances.table]]
+name = "ifXTable"
+oid = "1.3.6.1.2.1.31.1.1"
+[[instances.table.field]]
+name = "ifHCInOctets"
+oid = "1.3.6.1.2.1.31.1.1.1.6"
+[[instances.table.field]]
+name = "ifHCInUcastPkts"
+oid = "1.3.6.1.2.1.31.1.1.1.7"
+[[instances.table.field]]
+name = "ifHCInMulticastPkts"
+oid = "1.3.6.1.2.1.31.1.1.1.8"
+[[instances.table.field]]
+name = "ifHCInBroadcastPkts"
+oid = "1.3.6.1.2.1.31.1.1.1.9"
+[[instances.table.field]]
+name = "ifHCOutOctets"
+oid = "1.3.6.1.2.1.31.1.1.1.10"
+[[instances.table.field]]
+name = "ifHCOutUcastPkts"
+oid = "1.3.6.1.2.1.31.1.1.1.11"
+[[instances.table.field]]
+name = "ifHCOutMulticastPkts"
+oid = "1.3.6.1.2.1.31.1.1.1.12"
+[[instances.table.field]]
+name = "ifHCOutBroadcastPkts"
+oid = "1.3.6.1.2.1.31.1.1.1.13"
+[[instances.table.field]]
+name = "ifHighSpeed"
+oid = "1.3.6.1.2.1.31.1.1.1.15"
+[[instances.table]]
+name = "ifTable"
+oid = "1.3.6.1.2.1.2.2"
+[[instances.table.field]]
+name = "ifAdminStatus"
+oid = "1.3.6.1.2.1.2.2.1.7"
+[[instances.table.field]]
+name = "ifOperStatus"
+oid = "1.3.6.1.2.1.2.2.1.8"
+[[instances.table.field]]
+name = "ifLastChange"
+oid = "1.3.6.1.2.1.2.2.1.9"
+[[instances.table.field]]
+name = "ifInDiscards"
+oid = "1.3.6.1.2.1.2.2.1.13"
+[[instances.table.field]]
+name = "ifInErrors"
+oid = "1.3.6.1.2.1.2.2.1.14"
+[[instances.table.field]]
+name = "ifOutDiscards"
+oid = "1.3.6.1.2.1.2.2.1.19"
+[[instances.table.field]]
+name = "ifOutErrors"
+oid = "1.3.6.1.2.1.2.2.1.20"
+[[instances.field]]
+name = "sysUpTime"
+oid = "1.3.6.1.2.1.1.3.0"
+

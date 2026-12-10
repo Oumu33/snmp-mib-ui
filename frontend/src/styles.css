@@ -1,0 +1,325 @@
+/* 设计系统底座：Tailwind v4（CSS-first）+ 淡紫薰衣草运维控制台令牌（redesign 第三轮；奶油色系作废）。
+   近白带紫渐变底 + 主色紫 #6C5CE7 + 白色大圆角卡片 + 柔和淡紫阴影；状态四色语义严格统一：正常绿 / 警告黄 / 异常红 / 未知灰。 */
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* Tremor 组件类扫描（tremor-* 语义令牌在下方 @theme 定义） */
+@source "../node_modules/@tremor/react/dist";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  /* 大圆角：卡片 16px、控件 12px */
+  --radius: 0.875rem;
+}
+
+.dark {
+  /* 淡紫薰衣草系（第三轮定版，奶油色系作废）：近白带紫渐变底 + 主色紫 #6C5CE7 + 白色大圆角卡片 + 柔和淡紫阴影。
+     类名 .dark 仅作为既有 dark: 变体与 Tremor dark 家族的挂载点保留，色值全部为浅色薰衣草系。
+     状态四色铁律：ok=绿 / warn=黄 / down=红 / unknown=灰，四色不作他用；未知绝不用绿。 */
+  --background: #F6F4FD;
+  --app-gradient: linear-gradient(160deg, #F8F6FF 0%, #F2EFFC 45%, #EEF0FB 100%);
+  --foreground: #2B2A3D;
+  --card: #FFFFFF;
+  --card-foreground: #2B2A3D;
+  --popover: #FFFFFF;
+  --popover-foreground: #2B2A3D;
+  --surface-input: #FFFFFF;
+  --surface-active: #F0EDFE;
+
+  --primary: #6C5CE7;
+  --primary-foreground: #FFFFFF;
+  --primary-hover: #5A4BD6;
+  --accent-text: #5B4BD4;
+
+  --secondary: #F4F2FD;
+  --secondary-foreground: #3D3A57;
+  --muted: #F3F1FB;
+  --muted-foreground: #6E6A86;
+  --subtle-foreground: #9C98B3;
+  --accent: #F0EDFE;
+  --accent-foreground: #2B2A3D;
+  --destructive: #D2433A;
+
+  --border: #ECE9F7;
+  --border-strong: #D9D3F3;
+  --input: #E4E0F5;
+  --ring: #A99EF2;
+
+  --shadow-soft: 0 1px 2px rgb(108 92 231 / 0.05), 0 8px 24px rgb(108 92 231 / 0.07);
+  --shadow-pop: 0 12px 32px rgb(80 64 180 / 0.16);
+
+  /* 图表/类型徽章色板（柔和非状态色：紫/靛/青/粉/橙褐，避免占用四态色） */
+  --chart-1: #6C5CE7;
+  --chart-2: #8E7CF0;
+  --chart-3: #5B8DEF;
+  --chart-4: #D16BA5;
+  --chart-5: #3BA7B8;
+
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: #3D3A57;
+  --sidebar-primary: #6C5CE7;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #F0EDFE;
+  --sidebar-accent-foreground: #2B2A3D;
+  --sidebar-border: #EFECF9;
+  --sidebar-ring: #A99EF2;
+
+  --state-ok: #2F9E5B;
+  --state-ok-text: #237A46;
+  --state-ok-bg: rgba(47, 158, 91, 0.10);
+  --state-ok-border: rgba(47, 158, 91, 0.38);
+
+  --state-warn: #D4A20F;
+  --state-warn-text: #8C6A00;
+  --state-warn-bg: rgba(212, 162, 15, 0.13);
+  --state-warn-border: rgba(212, 162, 15, 0.45);
+
+  --state-down: #D2433A;
+  --state-down-text: #B3332B;
+  --state-down-bg: rgba(210, 67, 58, 0.09);
+  --state-down-border: rgba(210, 67, 58, 0.38);
+
+  --state-unknown: #8E8C99;
+  --state-unknown-text: #6C6A78;
+  --state-unknown-bg: rgba(142, 140, 153, 0.12);
+  --state-unknown-border: rgba(142, 140, 153, 0.45);
+
+  --state-grey: #A9A7B5;
+  --state-demo: #C27C2C;           /* 演示数据琥珀描边（非状态色，保留） */
+
+  --color-tremor-brand-faint: #F6F4FE;
+  --color-tremor-brand-muted: #E2DDFB;
+  --color-tremor-brand-subtle: #BDB3F5;
+  --color-tremor-brand-default: #6C5CE7;
+  --color-tremor-brand-emphasis: #5A4BD6;
+  --color-tremor-brand-inverted: #FFFFFF;
+  --color-tremor-background-muted: #F6F4FD;
+  --color-tremor-background-subtle: #F3F1FB;
+  --color-tremor-background-default: #FFFFFF;
+  --color-tremor-background-defualt: #FFFFFF;
+  --color-tremor-background-emphasis: #3D3A57;
+  --color-tremor-border-default: #ECE9F7;
+  --color-tremor-ring-default: #ECE9F7;
+  --color-tremor-content-subtle: #9C98B3;
+  --color-tremor-content-default: #6E6A86;
+  --color-tremor-content-strong: #2B2A3D;
+  --color-tremor-content-emphasis: #2B2A3D;
+  --color-tremor-content-inverted: #FFFFFF;
+
+  --color-dark-tremor-brand-faint: #F6F4FE;
+  --color-dark-tremor-brand-muted: #E2DDFB;
+  --color-dark-tremor-brand-subtle: #BDB3F5;
+  --color-dark-tremor-brand-default: #6C5CE7;
+  --color-dark-tremor-brand-emphasis: #5A4BD6;
+  --color-dark-tremor-brand-inverted: #FFFFFF;
+  --color-dark-tremor-background-muted: #F6F4FD;
+  --color-dark-tremor-background-subtle: #F3F1FB;
+  --color-dark-tremor-background-default: #FFFFFF;
+  --color-dark-tremor-background-defualt: #FFFFFF;
+  --color-dark-tremor-background-emphasis: #F0EDFE;
+  --color-dark-tremor-border-default: #ECE9F7;
+  --color-dark-tremor-ring-default: #D9D3F3;
+  --color-dark-tremor-content-subtle: #9C98B3;
+  --color-dark-tremor-content-default: #6E6A86;
+  --color-dark-tremor-content-strong: #2B2A3D;
+  --color-dark-tremor-content-emphasis: #3D3A57;
+  --color-dark-tremor-content-inverted: #FFFFFF;
+}
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-surface-input: var(--surface-input);
+  --color-surface-active: var(--surface-active);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent-text: var(--accent-text);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-subtle-foreground: var(--subtle-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-state-ok: var(--state-ok);
+  --color-state-warn: var(--state-warn);
+  --color-state-down: var(--state-down);
+  --color-state-unknown: var(--state-unknown);
+  --color-state-grey: var(--state-grey);
+  --color-state-demo: var(--state-demo);
+}
+
+/* Tremor 尺寸/圆角/阴影令牌（对齐运维控制台紧凑尺度） */
+@theme {
+  --text-tremor-label: 0.6875rem;
+  --text-tremor-label--line-height: 1rem;
+  --text-tremor-default: 0.8125rem;
+  --text-tremor-default--line-height: 1.25rem;
+  --text-tremor-title: 0.9375rem;
+  --text-tremor-title--line-height: 1.375rem;
+  --text-tremor-metric: 1.5rem;
+  --text-tremor-metric--line-height: 2rem;
+  --radius-tremor-small: 0.5rem;
+  --radius-tremor-default: 1rem;
+  --radius-tremor-full: 9999px;
+  --shadow-tremor-input: none;
+  --shadow-tremor-card: 0 1px 2px rgb(108 92 231 / 0.05), 0 8px 24px rgb(108 92 231 / 0.07);
+  --shadow-tremor-dropdown: 0 12px 32px rgb(80 64 180 / 0.16);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    background-image: var(--app-gradient);
+    background-attachment: fixed;
+    font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', system-ui, sans-serif;
+    font-size: 13px;
+    line-height: 1.5;
+    letter-spacing: 0.005em;
+  }
+  /* 暗色控制台细滚动条 */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #D9D3F3 transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: #D9D3F3;
+    border-radius: 8px;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background: #BDB3F5;
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  code {
+    @apply bg-muted/90 border border-border/70 text-foreground/95 rounded px-1.5 py-0.5 font-mono text-[12px];
+    font-variant-numeric: tabular-nums;
+  }
+  pre {
+    @apply font-mono text-[12px];
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* ---- 薰衣草系模块化组件层（第三轮：四类页面骨架共享原语） ---- */
+@layer components {
+  /* 白色大圆角卡片 + 柔和淡紫阴影 */
+  .module-card {
+    @apply rounded-[20px] border border-border bg-card;
+    box-shadow: var(--shadow-soft);
+  }
+  .page-head {
+    @apply mb-4 flex flex-wrap items-start gap-3 rounded-[20px] border border-border bg-card px-5 py-4;
+    box-shadow: var(--shadow-soft);
+  }
+  .gap-note {
+    @apply rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--secondary)] px-4 py-2.5 text-xs text-muted-foreground;
+  }
+  /* 胶囊分段标签条（类型A / 类型B 筛选胶囊 / 类型D 步骤条） */
+  .pill-bar {
+    @apply inline-flex flex-wrap items-center gap-1 rounded-2xl border border-border bg-card p-1.5;
+    box-shadow: var(--shadow-soft);
+  }
+  .pill {
+    @apply inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl px-3.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-[var(--surface-active)] hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40;
+  }
+  .pill[data-active='true'] {
+    @apply bg-[var(--surface-active)] text-[var(--accent-text)];
+  }
+  .pill-count {
+    @apply text-[11px] font-semibold tabular-nums opacity-70;
+  }
+  /* 类型B 台账：统计卡图标块 */
+  .stat-icon {
+    @apply flex size-10 flex-none items-center justify-center rounded-xl text-white;
+    background: linear-gradient(140deg, #8E7CF0, #6C5CE7);
+  }
+  /* 类型A 入口卡 */
+  .entry-card {
+    @apply relative flex min-h-[84px] cursor-pointer items-center gap-3 rounded-[18px] border border-border bg-card px-4 py-3.5 transition-all hover:-translate-y-px hover:border-[var(--border-strong)];
+    box-shadow: var(--shadow-soft);
+  }
+  .entry-icon {
+    @apply flex size-10 flex-none items-center justify-center rounded-xl;
+  }
+  /* 紫色 toggle 开关（类型C 布尔设置） */
+  .toggle {
+    @apply relative inline-flex h-5 w-9 flex-none cursor-pointer items-center rounded-full bg-[var(--border-strong)] transition-colors disabled:cursor-not-allowed disabled:opacity-45;
+  }
+  .toggle[aria-checked='true'] {
+    @apply bg-primary;
+  }
+  .toggle::after {
+    content: '';
+    @apply absolute left-0.5 size-4 rounded-full bg-white shadow transition-transform;
+  }
+  .toggle[aria-checked='true']::after {
+    transform: translateX(16px);
+  }
+  /* 选项卡式单选（类型C 枚举设置） */
+  .seg {
+    @apply inline-flex rounded-xl border border-border bg-[var(--secondary)] p-0.5;
+  }
+  .seg > button {
+    @apply h-7 cursor-pointer rounded-lg px-3 text-xs font-medium text-muted-foreground transition-colors disabled:cursor-not-allowed disabled:opacity-45;
+  }
+  .seg > button[aria-checked='true'] {
+    @apply bg-card text-[var(--accent-text)] shadow-sm;
+  }
+  /* 软彩类型徽章（非状态色） */
+  .type-chip {
+    @apply inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold;
+    color: var(--accent-text);
+    background: rgb(108 92 231 / 0.10);
+  }
+  /* 类型B 台账页：页面根容器（统计卡 → 筛选胶囊+搜索 → 表格 → 分页；表格本体由 DataTable 的 module-card 承载） */
+  .ledger-page [data-slot='table'] thead th {
+    @apply text-[12px] font-semibold text-muted-foreground;
+  }
+  /* 类型D 工作台：容器统一白色大圆角卡片 + 柔和阴影 */
+  .workbench-page > [data-slot='card'],
+  [data-skeleton='workbench'] > [data-slot='card'] {
+    @apply rounded-[20px] border-border bg-card;
+    box-shadow: var(--shadow-soft);
+  }
+}

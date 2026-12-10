@@ -1,43 +1,23 @@
-# Dependencies
-node_modules/
-vendor/
-
-# Build outputs
-dist/
-build/
-bin/
-*.exe
-*.dll
-*.so
-*.dylib
-
-# Backend binary
-backend/snmp-backend
-backend/snmp-mib-explorer
-
-# IDE
-.idea/
-.vscode/
-*.swp
-*.swo
-
-# Logs
+# 构建产物
+backend/bin/
+frontend/dist/
+frontend/node_modules/
+*.db
+*.db-wal
+*.db-shm
+data/
 *.log
-logs/
-
-# Environment
-.env
-.env.local
-.env.*.local
-
-# OS files
 .DS_Store
-Thumbs.db
 
-# Temp files
-tmp/
-temp/
-*.tmp
+# agent 构建产物（task-fix-baseline 归属判定：钉版构建产物目录，可由 agent/ 源码重建，不入库；磁盘文件保留）
+agent/bin/
 
-# Uploads
-uploads/
+# TASK.md 根目录备份件（worktree-register-20261105-2302 处置：bak 一律先移 prep/ 归档再入库，根目录不留备份；历史件 内部台账 已入库）
+/TASK.md.bak-*
+
+# fix-lifecycle 第三方发行版下载件（worktree-register-20261105-2302 处置：218MB 发行版 tar.gz 可由下载重建，不入库；磁盘保留；目录内其余 135 件证据均已入库）
+内部台账
+
+# ME4 官方 MIB 原文投喂件（：me4-A03.zip 内 DELLTRAPS-MIB.mib/FCMGMT-MIB.mib＋b64 载体，
+# 厂商随设备发行件不随码入库；核对依据行号已摘录进 内部台账）
+内部台账

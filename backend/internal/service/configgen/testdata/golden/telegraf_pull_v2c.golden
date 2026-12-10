@@ -1,0 +1,99 @@
+# mibui-fusion 平台生成 telegraf 采集配置（原生采集类，6.4.1；结构参照老平台 F23 口径、实现重写）
+# 引擎基准版本: v1.40.2 | data_mode: pull（变更走配置版本管理，禁运行时无痕切换——6.3.1）
+# 凭据引用记法 cred://<id>（定版点 7）：真实值仅 WP-04 通道层注入；credential_bearing=true → 落盘 0600
+# snmp_translator 固定 gosmi（生产门 P0）：netsnmp 翻译通道表列解析在 net-snmp 5.9.4 全判败（真机实证 F1-F3），本行禁删
+[agent]
+  snmp_translator = "gosmi"
+# 设备 testbed-switch-01（127.0.0.1）周期 300s 模块 entity_health,if_mib,system_poll
+[[inputs.snmp]]
+  agents = ["udp://127.0.0.1:161"]
+  interval = "300s"
+  timeout = "5s"
+  retries = 1
+  version = 2
+  community = "cred://1"
+  [inputs.snmp.tags]
+    device_id = "1"
+    module = "entity_health,if_mib,system_poll"
+    collector_instance = "1"
+  [[inputs.snmp.table]]
+    name = "entPhySensorTable"
+    oid = "1.3.6.1.2.1.99.1.1"
+    [[inputs.snmp.table.field]]
+      name = "entPhySensorType"
+      oid = "1.3.6.1.2.1.99.1.1.1.1.1"
+    [[inputs.snmp.table.field]]
+      name = "entPhySensorValue"
+      oid = "1.3.6.1.2.1.99.1.1.1.1.4"
+    [[inputs.snmp.table.field]]
+      name = "entPhySensorOperStatus"
+      oid = "1.3.6.1.2.1.99.1.1.1.1.5"
+  [[inputs.snmp.table]]
+    name = "hrProcessorTable"
+    oid = "1.3.6.1.2.1.25.3.3"
+    [[inputs.snmp.table.field]]
+      name = "hrProcessorLoad"
+      oid = "1.3.6.1.2.1.25.3.3.1.2"
+  [[inputs.snmp.table]]
+    name = "ifXTable"
+    oid = "1.3.6.1.2.1.31.1.1"
+    [[inputs.snmp.table.field]]
+      name = "ifHCInOctets"
+      oid = "1.3.6.1.2.1.31.1.1.1.6"
+    [[inputs.snmp.table.field]]
+      name = "ifHCInUcastPkts"
+      oid = "1.3.6.1.2.1.31.1.1.1.7"
+    [[inputs.snmp.table.field]]
+      name = "ifHCInMulticastPkts"
+      oid = "1.3.6.1.2.1.31.1.1.1.8"
+    [[inputs.snmp.table.field]]
+      name = "ifHCInBroadcastPkts"
+      oid = "1.3.6.1.2.1.31.1.1.1.9"
+    [[inputs.snmp.table.field]]
+      name = "ifHCOutOctets"
+      oid = "1.3.6.1.2.1.31.1.1.1.10"
+    [[inputs.snmp.table.field]]
+      name = "ifHCOutUcastPkts"
+      oid = "1.3.6.1.2.1.31.1.1.1.11"
+    [[inputs.snmp.table.field]]
+      name = "ifHCOutMulticastPkts"
+      oid = "1.3.6.1.2.1.31.1.1.1.12"
+    [[inputs.snmp.table.field]]
+      name = "ifHCOutBroadcastPkts"
+      oid = "1.3.6.1.2.1.31.1.1.1.13"
+    [[inputs.snmp.table.field]]
+      name = "ifHighSpeed"
+      oid = "1.3.6.1.2.1.31.1.1.1.15"
+  [[inputs.snmp.table]]
+    name = "ifTable"
+    oid = "1.3.6.1.2.1.2.2"
+    [[inputs.snmp.table.field]]
+      name = "ifAdminStatus"
+      oid = "1.3.6.1.2.1.2.2.1.7"
+    [[inputs.snmp.table.field]]
+      name = "ifOperStatus"
+      oid = "1.3.6.1.2.1.2.2.1.8"
+    [[inputs.snmp.table.field]]
+      name = "ifLastChange"
+      oid = "1.3.6.1.2.1.2.2.1.9"
+    [[inputs.snmp.table.field]]
+      name = "ifInDiscards"
+      oid = "1.3.6.1.2.1.2.2.1.13"
+    [[inputs.snmp.table.field]]
+      name = "ifInErrors"
+      oid = "1.3.6.1.2.1.2.2.1.14"
+    [[inputs.snmp.table.field]]
+      name = "ifOutDiscards"
+      oid = "1.3.6.1.2.1.2.2.1.19"
+    [[inputs.snmp.table.field]]
+      name = "ifOutErrors"
+      oid = "1.3.6.1.2.1.2.2.1.20"
+  [[inputs.snmp.field]]
+    name = "sysUpTime"
+    oid = "1.3.6.1.2.1.1.3.0"
+    # 设备运行时长（TimeTicks）：重启判定/清零兜底共用；32 位约 497 天回绕
+
+# pull 模式输出端点（被 vmagent 抓取；监听端口按载体组件分派——telegraf :9273 / telegraf-gnmi :9274（真机实测口径），部署前按实际部署回填）
+[[outputs.prometheus_client]]
+  listen = ":9273"
+# 写入指向：未选写入目的地关联（output_url）——数据由 vmagent 抓取后的写入面未定，请在确认关联步选定

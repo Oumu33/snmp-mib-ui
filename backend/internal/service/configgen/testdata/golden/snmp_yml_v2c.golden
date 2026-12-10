@@ -1,0 +1,741 @@
+# mibui-fusion 平台生成 snmp.yml（组装预览）
+# 生成引擎基准版本: v0.31.0（定版点 1）
+# 版本与哈希由 config_versions 承载（origin=generated，status=generated，content_hash=整文件 sha256）
+# 6.4.2.1：module 粒度生成/校验/留版本；下发与回滚整文件粒度归 WP-04
+# 凭据引用记法 cred://<id>（定版点 7）：真实值仅 WP-04 通道层注入；credential_bearing=true → 落盘 0600
+auths:
+  cred_1:
+    version: 2
+    community: cred://1
+modules:
+  entity_assets:
+    # 部件清单与资产（低频；序列号 entPhysicalSerialNum 兼资产台账）
+    walk:
+      - 1.3.6.1.2.1.47.1.1.1
+    metrics:
+      - name: entPhysicalDescr
+        oid: 1.3.6.1.2.1.47.1.1.1.1.2
+        type: OctetString
+        help: "部件描述 (1.3.6.1.2.1.47.1.1.1.1.2)"
+        indexes:
+          - labelname: entPhysicalIndex
+            type: Integer32
+      - name: entPhysicalContainedIn
+        oid: 1.3.6.1.2.1.47.1.1.1.1.4
+        type: gauge
+        help: "部件层级（父部件索引） (1.3.6.1.2.1.47.1.1.1.1.4)"
+        indexes:
+          - labelname: entPhysicalIndex
+            type: Integer32
+      - name: entPhysicalClass
+        oid: 1.3.6.1.2.1.47.1.1.1.1.5
+        type: EnumAsStateSet
+        help: "部件类别 (1.3.6.1.2.1.47.1.1.1.1.5)"
+        enum_values:
+          1: other
+          2: unknown
+          3: chassis
+          4: backplane
+          5: container
+          6: powerSupply
+          7: fan
+          8: sensor
+          9: module
+          10: port
+          11: stack
+          12: cpu
+        indexes:
+          - labelname: entPhysicalIndex
+            type: Integer32
+      - name: entPhysicalName
+        oid: 1.3.6.1.2.1.47.1.1.1.1.7
+        type: OctetString
+        help: "部件名 (1.3.6.1.2.1.47.1.1.1.1.7)"
+        indexes:
+          - labelname: entPhysicalIndex
+            type: Integer32
+      - name: entPhysicalSerialNum
+        oid: 1.3.6.1.2.1.47.1.1.1.1.11
+        type: OctetString
+        help: "部件序列号（资产台账） (1.3.6.1.2.1.47.1.1.1.1.11)"
+        indexes:
+          - labelname: entPhysicalIndex
+            type: Integer32
+  entity_health:
+    # 健康档 300s；设备无 ENTITY-SENSOR
+    # 时按厂商私有健康对象逐家核后补，不许硬套（6.3.5 C 组注记）
+    walk:
+      - 1.3.6.1.2.1.25.3.3
+      - 1.3.6.1.2.1.99.1.1
+    metrics:
+      - name: entPhySensorType
+        oid: 1.3.6.1.2.1.99.1.1.1.1.1
+        type: EnumAsStateSet
+        help: "传感器类型（温度/风扇/电源等读数类型） (1.3.6.1.2.1.99.1.1.1.1.1)"
+        enum_values:
+          1: other
+          2: unknown
+          3: voltsAC
+          4: voltsDC
+          5: amperes
+          6: watts
+          7: hertz
+          8: celsius
+          9: percentRH
+          10: rpm
+          11: cmm
+          12: truthvalue
+          13: specialEnum
+          14: dBm
+        indexes:
+          - labelname: entPhySensorIndex
+            type: Integer32
+      - name: entPhySensorValue
+        oid: 1.3.6.1.2.1.99.1.1.1.1.4
+        type: gauge
+        help: "传感器读数（健康档核心值） (1.3.6.1.2.1.99.1.1.1.1.4)"
+        indexes:
+          - labelname: entPhySensorIndex
+            type: Integer32
+      - name: entPhySensorOperStatus
+        oid: 1.3.6.1.2.1.99.1.1.1.1.5
+        type: EnumAsStateSet
+        help: "传感器运行状态 (1.3.6.1.2.1.99.1.1.1.1.5)"
+        enum_values:
+          1: ok
+          2: unavailable
+          3: nonoperational
+        indexes:
+          - labelname: entPhySensorIndex
+            type: Integer32
+      - name: hrProcessorLoad
+        oid: 1.3.6.1.2.1.25.3.3.1.2
+        type: gauge
+        help: "主机/BMC 类 CPU 负载（表对象按 hrDeviceIndex 展开；网络设备 CPU 多为厂商私有，按基线登记逐家补） (1.3.6.1.2.1.25.3.3.1.2)"
+        indexes:
+          - labelname: hrDeviceIndex
+            type: Integer32
+  if_mib:
+    # 接口流量+状态列；流量默认只用 64 位 ifHC*（6.3.6.1，禁静默 32
+    # 位冒充）；ifName 为关联键 lookup
+    walk:
+      - 1.3.6.1.2.1.2.2
+      - 1.3.6.1.2.1.31.1.1
+    metrics:
+      - name: ifHCInOctets
+        oid: 1.3.6.1.2.1.31.1.1.1.6
+        type: counter
+        help: "入流量（64 位，流量唯一合法口径——只许差分出速率上图） (1.3.6.1.2.1.31.1.1.1.6)"
+        indexes:
+          - labelname: ifIndex
+            type: Integer32
+        lookups:
+          - labels:
+              - ifIndex
+            labelname: ifName
+            oid: 1.3.6.1.2.1.31.1.1.1.1
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifAlias
+            oid: 1.3.6.1.2.1.31.1.1.1.18
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifDescr
+            oid: 1.3.6.1.2.1.2.2.1.2
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifType
+            oid: 1.3.6.1.2.1.2.2.1.3
+          - labels:
+              - ifIndex
+            labelname: ifMtu
+            oid: 1.3.6.1.2.1.2.2.1.4
+          - labels:
+              - ifIndex
+            labelname: ifSpeed
+            oid: 1.3.6.1.2.1.2.2.1.5
+      - name: ifHCInUcastPkts
+        oid: 1.3.6.1.2.1.31.1.1.1.7
+        type: counter
+        help: "入单播包（64 位） (1.3.6.1.2.1.31.1.1.1.7)"
+        indexes:
+          - labelname: ifIndex
+            type: Integer32
+        lookups:
+          - labels:
+              - ifIndex
+            labelname: ifName
+            oid: 1.3.6.1.2.1.31.1.1.1.1
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifAlias
+            oid: 1.3.6.1.2.1.31.1.1.1.18
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifDescr
+            oid: 1.3.6.1.2.1.2.2.1.2
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifType
+            oid: 1.3.6.1.2.1.2.2.1.3
+          - labels:
+              - ifIndex
+            labelname: ifMtu
+            oid: 1.3.6.1.2.1.2.2.1.4
+          - labels:
+              - ifIndex
+            labelname: ifSpeed
+            oid: 1.3.6.1.2.1.2.2.1.5
+      - name: ifHCInMulticastPkts
+        oid: 1.3.6.1.2.1.31.1.1.1.8
+        type: counter
+        help: "入多播包（64 位；Notion H3C 交换机篇 v2 清单补列，2026-11-27 核账） (1.3.6.1.2.1.31.1.1.1.8)"
+        indexes:
+          - labelname: ifIndex
+            type: Integer32
+        lookups:
+          - labels:
+              - ifIndex
+            labelname: ifName
+            oid: 1.3.6.1.2.1.31.1.1.1.1
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifAlias
+            oid: 1.3.6.1.2.1.31.1.1.1.18
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifDescr
+            oid: 1.3.6.1.2.1.2.2.1.2
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifType
+            oid: 1.3.6.1.2.1.2.2.1.3
+          - labels:
+              - ifIndex
+            labelname: ifMtu
+            oid: 1.3.6.1.2.1.2.2.1.4
+          - labels:
+              - ifIndex
+            labelname: ifSpeed
+            oid: 1.3.6.1.2.1.2.2.1.5
+      - name: ifHCInBroadcastPkts
+        oid: 1.3.6.1.2.1.31.1.1.1.9
+        type: counter
+        help: "入广播包（64 位；Notion H3C 交换机篇 v2 清单补列，2026-11-27 核账） (1.3.6.1.2.1.31.1.1.1.9)"
+        indexes:
+          - labelname: ifIndex
+            type: Integer32
+        lookups:
+          - labels:
+              - ifIndex
+            labelname: ifName
+            oid: 1.3.6.1.2.1.31.1.1.1.1
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifAlias
+            oid: 1.3.6.1.2.1.31.1.1.1.18
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifDescr
+            oid: 1.3.6.1.2.1.2.2.1.2
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifType
+            oid: 1.3.6.1.2.1.2.2.1.3
+          - labels:
+              - ifIndex
+            labelname: ifMtu
+            oid: 1.3.6.1.2.1.2.2.1.4
+          - labels:
+              - ifIndex
+            labelname: ifSpeed
+            oid: 1.3.6.1.2.1.2.2.1.5
+      - name: ifHCOutOctets
+        oid: 1.3.6.1.2.1.31.1.1.1.10
+        type: counter
+        help: "出流量（64 位） (1.3.6.1.2.1.31.1.1.1.10)"
+        indexes:
+          - labelname: ifIndex
+            type: Integer32
+        lookups:
+          - labels:
+              - ifIndex
+            labelname: ifName
+            oid: 1.3.6.1.2.1.31.1.1.1.1
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifAlias
+            oid: 1.3.6.1.2.1.31.1.1.1.18
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifDescr
+            oid: 1.3.6.1.2.1.2.2.1.2
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifType
+            oid: 1.3.6.1.2.1.2.2.1.3
+          - labels:
+              - ifIndex
+            labelname: ifMtu
+            oid: 1.3.6.1.2.1.2.2.1.4
+          - labels:
+              - ifIndex
+            labelname: ifSpeed
+            oid: 1.3.6.1.2.1.2.2.1.5
+      - name: ifHCOutUcastPkts
+        oid: 1.3.6.1.2.1.31.1.1.1.11
+        type: counter
+        help: "出单播包（64 位） (1.3.6.1.2.1.31.1.1.1.11)"
+        indexes:
+          - labelname: ifIndex
+            type: Integer32
+        lookups:
+          - labels:
+              - ifIndex
+            labelname: ifName
+            oid: 1.3.6.1.2.1.31.1.1.1.1
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifAlias
+            oid: 1.3.6.1.2.1.31.1.1.1.18
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifDescr
+            oid: 1.3.6.1.2.1.2.2.1.2
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifType
+            oid: 1.3.6.1.2.1.2.2.1.3
+          - labels:
+              - ifIndex
+            labelname: ifMtu
+            oid: 1.3.6.1.2.1.2.2.1.4
+          - labels:
+              - ifIndex
+            labelname: ifSpeed
+            oid: 1.3.6.1.2.1.2.2.1.5
+      - name: ifHCOutMulticastPkts
+        oid: 1.3.6.1.2.1.31.1.1.1.12
+        type: counter
+        help: "出多播包（64 位；Notion H3C 交换机篇 v2 清单补列，2026-11-27 核账） (1.3.6.1.2.1.31.1.1.1.12)"
+        indexes:
+          - labelname: ifIndex
+            type: Integer32
+        lookups:
+          - labels:
+              - ifIndex
+            labelname: ifName
+            oid: 1.3.6.1.2.1.31.1.1.1.1
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifAlias
+            oid: 1.3.6.1.2.1.31.1.1.1.18
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifDescr
+            oid: 1.3.6.1.2.1.2.2.1.2
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifType
+            oid: 1.3.6.1.2.1.2.2.1.3
+          - labels:
+              - ifIndex
+            labelname: ifMtu
+            oid: 1.3.6.1.2.1.2.2.1.4
+          - labels:
+              - ifIndex
+            labelname: ifSpeed
+            oid: 1.3.6.1.2.1.2.2.1.5
+      - name: ifHCOutBroadcastPkts
+        oid: 1.3.6.1.2.1.31.1.1.1.13
+        type: counter
+        help: "出广播包（64 位；Notion H3C 交换机篇 v2 清单补列，2026-11-27 核账） (1.3.6.1.2.1.31.1.1.1.13)"
+        indexes:
+          - labelname: ifIndex
+            type: Integer32
+        lookups:
+          - labels:
+              - ifIndex
+            labelname: ifName
+            oid: 1.3.6.1.2.1.31.1.1.1.1
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifAlias
+            oid: 1.3.6.1.2.1.31.1.1.1.18
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifDescr
+            oid: 1.3.6.1.2.1.2.2.1.2
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifType
+            oid: 1.3.6.1.2.1.2.2.1.3
+          - labels:
+              - ifIndex
+            labelname: ifMtu
+            oid: 1.3.6.1.2.1.2.2.1.4
+          - labels:
+              - ifIndex
+            labelname: ifSpeed
+            oid: 1.3.6.1.2.1.2.2.1.5
+      - name: ifHighSpeed
+        oid: 1.3.6.1.2.1.31.1.1.1.15
+        type: gauge
+        help: "接口速率（利用率唯一合法分母，禁用 ifSpeed 做分母——6.2.5） (1.3.6.1.2.1.31.1.1.1.15)"
+        indexes:
+          - labelname: ifIndex
+            type: Integer32
+        lookups:
+          - labels:
+              - ifIndex
+            labelname: ifName
+            oid: 1.3.6.1.2.1.31.1.1.1.1
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifAlias
+            oid: 1.3.6.1.2.1.31.1.1.1.18
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifDescr
+            oid: 1.3.6.1.2.1.2.2.1.2
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifType
+            oid: 1.3.6.1.2.1.2.2.1.3
+          - labels:
+              - ifIndex
+            labelname: ifMtu
+            oid: 1.3.6.1.2.1.2.2.1.4
+          - labels:
+              - ifIndex
+            labelname: ifSpeed
+            oid: 1.3.6.1.2.1.2.2.1.5
+      - name: ifAdminStatus
+        oid: 1.3.6.1.2.1.2.2.1.7
+        type: EnumAsStateSet
+        help: "管理状态（状态带不画折线） (1.3.6.1.2.1.2.2.1.7)"
+        enum_values:
+          1: up
+          2: down
+          3: testing
+        indexes:
+          - labelname: ifIndex
+            type: Integer32
+        lookups:
+          - labels:
+              - ifIndex
+            labelname: ifName
+            oid: 1.3.6.1.2.1.31.1.1.1.1
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifAlias
+            oid: 1.3.6.1.2.1.31.1.1.1.18
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifDescr
+            oid: 1.3.6.1.2.1.2.2.1.2
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifType
+            oid: 1.3.6.1.2.1.2.2.1.3
+          - labels:
+              - ifIndex
+            labelname: ifMtu
+            oid: 1.3.6.1.2.1.2.2.1.4
+          - labels:
+              - ifIndex
+            labelname: ifSpeed
+            oid: 1.3.6.1.2.1.2.2.1.5
+      - name: ifOperStatus
+        oid: 1.3.6.1.2.1.2.2.1.8
+        type: EnumAsStateSet
+        help: "运行状态（画状态带；admin 与 oper 必须可对照） (1.3.6.1.2.1.2.2.1.8)"
+        enum_values:
+          1: up
+          2: down
+          3: testing
+          4: unknown
+          5: dormant
+          6: notPresent
+          7: lowerLayerDown
+        indexes:
+          - labelname: ifIndex
+            type: Integer32
+        lookups:
+          - labels:
+              - ifIndex
+            labelname: ifName
+            oid: 1.3.6.1.2.1.31.1.1.1.1
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifAlias
+            oid: 1.3.6.1.2.1.31.1.1.1.18
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifDescr
+            oid: 1.3.6.1.2.1.2.2.1.2
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifType
+            oid: 1.3.6.1.2.1.2.2.1.3
+          - labels:
+              - ifIndex
+            labelname: ifMtu
+            oid: 1.3.6.1.2.1.2.2.1.4
+          - labels:
+              - ifIndex
+            labelname: ifSpeed
+            oid: 1.3.6.1.2.1.2.2.1.5
+      - name: ifLastChange
+        oid: 1.3.6.1.2.1.2.2.1.9
+        type: gauge
+        help: "状态变化时刻（须结合 sysUpTime 换算真实时刻，禁显 TimeTicks 原值） (1.3.6.1.2.1.2.2.1.9)"
+        indexes:
+          - labelname: ifIndex
+            type: Integer32
+        lookups:
+          - labels:
+              - ifIndex
+            labelname: ifName
+            oid: 1.3.6.1.2.1.31.1.1.1.1
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifAlias
+            oid: 1.3.6.1.2.1.31.1.1.1.18
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifDescr
+            oid: 1.3.6.1.2.1.2.2.1.2
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifType
+            oid: 1.3.6.1.2.1.2.2.1.3
+          - labels:
+              - ifIndex
+            labelname: ifMtu
+            oid: 1.3.6.1.2.1.2.2.1.4
+          - labels:
+              - ifIndex
+            labelname: ifSpeed
+            oid: 1.3.6.1.2.1.2.2.1.5
+      - name: ifInDiscards
+        oid: 1.3.6.1.2.1.2.2.1.13
+        type: counter
+        help: "入丢弃（清零兜底同规） (1.3.6.1.2.1.2.2.1.13)"
+        indexes:
+          - labelname: ifIndex
+            type: Integer32
+        lookups:
+          - labels:
+              - ifIndex
+            labelname: ifName
+            oid: 1.3.6.1.2.1.31.1.1.1.1
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifAlias
+            oid: 1.3.6.1.2.1.31.1.1.1.18
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifDescr
+            oid: 1.3.6.1.2.1.2.2.1.2
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifType
+            oid: 1.3.6.1.2.1.2.2.1.3
+          - labels:
+              - ifIndex
+            labelname: ifMtu
+            oid: 1.3.6.1.2.1.2.2.1.4
+          - labels:
+              - ifIndex
+            labelname: ifSpeed
+            oid: 1.3.6.1.2.1.2.2.1.5
+      - name: ifInErrors
+        oid: 1.3.6.1.2.1.2.2.1.14
+        type: counter
+        help: "入错包 (1.3.6.1.2.1.2.2.1.14)"
+        indexes:
+          - labelname: ifIndex
+            type: Integer32
+        lookups:
+          - labels:
+              - ifIndex
+            labelname: ifName
+            oid: 1.3.6.1.2.1.31.1.1.1.1
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifAlias
+            oid: 1.3.6.1.2.1.31.1.1.1.18
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifDescr
+            oid: 1.3.6.1.2.1.2.2.1.2
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifType
+            oid: 1.3.6.1.2.1.2.2.1.3
+          - labels:
+              - ifIndex
+            labelname: ifMtu
+            oid: 1.3.6.1.2.1.2.2.1.4
+          - labels:
+              - ifIndex
+            labelname: ifSpeed
+            oid: 1.3.6.1.2.1.2.2.1.5
+      - name: ifOutDiscards
+        oid: 1.3.6.1.2.1.2.2.1.19
+        type: counter
+        help: "出丢弃 (1.3.6.1.2.1.2.2.1.19)"
+        indexes:
+          - labelname: ifIndex
+            type: Integer32
+        lookups:
+          - labels:
+              - ifIndex
+            labelname: ifName
+            oid: 1.3.6.1.2.1.31.1.1.1.1
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifAlias
+            oid: 1.3.6.1.2.1.31.1.1.1.18
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifDescr
+            oid: 1.3.6.1.2.1.2.2.1.2
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifType
+            oid: 1.3.6.1.2.1.2.2.1.3
+          - labels:
+              - ifIndex
+            labelname: ifMtu
+            oid: 1.3.6.1.2.1.2.2.1.4
+          - labels:
+              - ifIndex
+            labelname: ifSpeed
+            oid: 1.3.6.1.2.1.2.2.1.5
+      - name: ifOutErrors
+        oid: 1.3.6.1.2.1.2.2.1.20
+        type: counter
+        help: "出错包 (1.3.6.1.2.1.2.2.1.20)"
+        indexes:
+          - labelname: ifIndex
+            type: Integer32
+        lookups:
+          - labels:
+              - ifIndex
+            labelname: ifName
+            oid: 1.3.6.1.2.1.31.1.1.1.1
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifAlias
+            oid: 1.3.6.1.2.1.31.1.1.1.18
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifDescr
+            oid: 1.3.6.1.2.1.2.2.1.2
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifType
+            oid: 1.3.6.1.2.1.2.2.1.3
+          - labels:
+              - ifIndex
+            labelname: ifMtu
+            oid: 1.3.6.1.2.1.2.2.1.4
+          - labels:
+              - ifIndex
+            labelname: ifSpeed
+            oid: 1.3.6.1.2.1.2.2.1.5
+  system_assets:
+    # 资产描述类：不进轮询集——纳管拉一次 +
+    # 每日低频刷新（6.3.4）；文本类不进常规轮询（6.3.6.4 轮询集纯度）
+    get:
+      - 1.3.6.1.2.1.1.1.0
+      - 1.3.6.1.2.1.1.2.0
+      - 1.3.6.1.2.1.1.4.0
+      - 1.3.6.1.2.1.1.5.0
+      - 1.3.6.1.2.1.1.6.0
+      - 1.3.6.1.2.1.1.7.0
+    metrics:
+      - name: sysDescr
+        oid: 1.3.6.1.2.1.1.1
+        type: OctetString
+        help: "系统描述原文（实测回填身份组） (1.3.6.1.2.1.1.1)"
+      - name: sysObjectID
+        oid: 1.3.6.1.2.1.1.2
+        type: OctetString
+        help: "厂商识别（企业号段定厂商） (1.3.6.1.2.1.1.2)"
+      - name: sysContact
+        oid: 1.3.6.1.2.1.1.4
+        type: OctetString
+        help: "系统联系人 (1.3.6.1.2.1.1.4)"
+      - name: sysName
+        oid: 1.3.6.1.2.1.1.5
+        type: OctetString
+        help: "系统名 (1.3.6.1.2.1.1.5)"
+      - name: sysLocation
+        oid: 1.3.6.1.2.1.1.6
+        type: OctetString
+        help: "位置 (1.3.6.1.2.1.1.6)"
+      - name: sysServices
+        oid: 1.3.6.1.2.1.1.7
+        type: gauge
+        help: "服务层级 (1.3.6.1.2.1.1.7)"
+  system_poll:
+    # sysUpTime 每轮必采：重启判定与清零兜底依据（gauge-with-wrap
+    # 例外：wrap_bits=32，metric_dictionary 首条）
+    get:
+      - 1.3.6.1.2.1.1.3.0
+    metrics:
+      - name: sysUpTime
+        oid: 1.3.6.1.2.1.1.3
+        type: gauge
+        help: "设备运行时长（TimeTicks）：重启判定/清零兜底共用；32 位约 497 天回绕 (1.3.6.1.2.1.1.3)"

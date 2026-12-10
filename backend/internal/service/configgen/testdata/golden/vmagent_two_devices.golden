@@ -1,0 +1,62 @@
+# mibui-fusion 平台生成 vmagent 抓取配置（scrape only——vmagent 无原生 SNMP，6.3.1/6.4.1）
+# 目标 exporter: 127.0.0.1:9116
+# 标签契约（6.3.2 pull）：device_id=设备档案 ID、module=模块名、collector_instance=采集实例 ID——固定落位禁改名
+# scrape_interval/scrape_offset 为 vmagent 官方文档参数（定版点 6 核对）；offset=设备 ID 哈希在周期内的错峰位
+global:
+  scrape_interval: 60s
+  scrape_timeout: 10s
+scrape_configs:
+  # 设备 testbed-switch-01（127.0.0.1）主周期 300s，错峰偏移 166s
+  - job_name: snmp-dev-1-300s
+    metrics_path: /snmp
+    params:
+      module:
+        - entity_health
+        - if_mib
+        - system_poll
+      auth:
+        - cred_1
+    scrape_interval: 300s
+    scrape_offset: 166s
+    scrape_timeout: 60s
+    static_configs:
+      - targets: ["127.0.0.1"]
+        labels:
+          device_id: "1"
+          device_name: "testbed-switch-01"
+          module: "entity_health,if_mib,system_poll"
+          collector_instance: "1"
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: "127.0.0.1:9116"
+  # 设备 agg-switch-02（192.168.10.9）主周期 300s，错峰偏移 47s
+  - job_name: snmp-dev-2-300s
+    metrics_path: /snmp
+    params:
+      module:
+        - entity_health
+        - if_mib
+        - system_poll
+      auth:
+        - cred_2
+    scrape_interval: 300s
+    scrape_offset: 47s
+    scrape_timeout: 60s
+    static_configs:
+      - targets: ["192.168.10.9"]
+        labels:
+          device_id: "2"
+          device_name: "agg-switch-02"
+          module: "entity_health,if_mib,system_poll"
+          collector_instance: "1"
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: "127.0.0.1:9116"

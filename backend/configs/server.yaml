@@ -1,0 +1,45 @@
+# 平台自身配置样例（SPEC 3.2 configs/）
+# 运行目录约定（task-fix-baseline 演练登记 §4-D1）：本文件各项路径与后端迁移路径（相对 migrations/）均按 CWD 相对解析——
+# 启动时工作目录必须=交付根（configs/ 的上级目录）。
+# 建议 GIN_MODE=release 启动（未设则 gin debug 打印全路由表，§4-D2）。
+server:
+  addr: "127.0.0.1:18080"     # 平台 API 监听地址（避开宿主机 8080 既有服务）
+database:
+  path: "data/platform.db"    # 平台主库（SQLite WAL；月分日志库由摄入器另行按月创建）
+  backups_root: "data/backups"  # 平台备份落盘根目录（task-fix-backups；主密钥文件不在备份内，另行保管）
+seed:
+  components_yaml: "seed/components.yaml"  # 组件种子（components.yaml）
+master_key:
+  master_key_path: "data/master.key"  # 主密钥文件（0600）；托管方式=待定（默认值：独立密钥文件、与备份分开保管），WP-07 备份段前关闭
+deploy:
+  artifacts_root: "data/deploy-artifacts"  # 平台侧产物根目录（部署订单产物引用只许在此目录内——防任意文件读护栏）
+  deploy_root: "/opt/mibui-testbed"        # 目标机部署根目录（本机靶机口径；专用部署账户属主）
+  max_host_concurrency: 3                  # 主机级并发初始上限（SPEC 10.2.4 数字写死：3，硬顶 5）
+  # 三步终判证据源 VM 基址（R-19b/FT-4）：缺省=VM 与平台同机共置口径。多机部署必须改成本机
+  # 可达的 VictoriaMetrics 实际取值（如 http://<vm-host>:8428），否则终判恒挂起（VM /health
+  # 无应答=证据不可得，如实挂起不判败不涂绿）；环境变量 MIBUI_VERIFY_VM_BASE_URL 优先级更高。
+  verify_vm_base_url: "http://127.0.0.1:8428"
+
+# 上游版本自动同步（GitHub releases → pending_verify 版本行）
+upstream:
+  sync_enabled: true
+  sync_interval_hours: 6
+  # proxy_url: "http://proxy.example.com:2080"  # GitHub 抓取代理（按部署网络填写；留空=直连）
+
+# 健康合成周期调度（SPEC 7.1：状态按周期批量计算落 health_observations）
+# 未配置本段=启用、周期 60s；enabled 显式 false 才停（手动触发端点仍可用）。
+healthsynth:
+  # enabled: true
+  interval_sec: 60
+  # route_map: ""  # 探活/VM 查询目标改写（隧道等受限网络才填）
+credential_check:
+  # 凭据定时自动巡检（H14）：未配置=启用；SNMP 凭据查引用设备、SSH 凭据查引用主机，
+  # 无引用目标的档案跳过（指定目标巡检走手动端点）。显式 false 才停用。
+  # enabled: true
+  interval_sec: 1800
+device_probe:
+  # 设备周期性主动探活（H15）：未配置=启用；有 SNMP 凭据走 GET sysUpTime、否则
+  # ICMP echo；周期=设备 collect_interval_sec 优先、缺省取本节 interval_sec。
+  # 探活只落证据（最近探活），不改设备状态（状态权威=健康合成）。显式 false 才停用。
+  # enabled: true
+  interval_sec: 300

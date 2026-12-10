@@ -1,1 +1,0 @@
-{"id":"a416d6d6-e25e-43c3-88b5-883653f765f4","name":"IPV6-UDP-MIB.mib","path":"data/mibs/MIB_V200R022C00SPC500/IPV6-UDP-MIB.mib","nodes":[{"name":"udp","oid":"mib-2.7","parentOid":"mib-2","children":[]},{"name":"ipv6UdpConformance","oid":"ipv6UdpMIB.2","parentOid":"ipv6UdpMIB","children":[]}],"isParsed":true}
