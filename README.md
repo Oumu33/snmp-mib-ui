@@ -2,7 +2,7 @@
 
 **以 MIB/OID 为第一公民的 SNMP 监控平台。**
 
-设备纳管与采集、监控组件的双通道（systemd / Docker）部署与配置下发、集群部署、关系链路图与健康合成——从导入一份厂商 MIB 到在 Grafana 里看到图，全程不用手写一行采集配置。组件共 29 个在册，全部已真机验证可部署；其中 topology 与 redfish-exporter 走 systemd 通道（官方产物登记＋真部署验证，docker 通道无官方镜像、按政策关账）。
+设备纳管与采集、监控组件的双通道（systemd / Docker）部署与配置下发、集群部署、关系链路图与健康合成——从导入一份厂商 MIB 到在 Grafana 里看到图，全程不用手写一行采集配置。组件共 29 个在册、全部可部署（其中 Topology Exporter 与 Redfish Exporter 走 systemd 通道，登记状态为待生产校准）；其中 topology 与 redfish-exporter 走 systemd 通道（官方产物登记＋真部署验证，docker 通道无官方镜像、按政策关账）。
 
 [![GitHub stars](https://img.shields.io/badge/stars-0-181717?style=flat-square&logo=github)](https://github.com/Oumu33/mibui-fusion)
 ![Go](https://img.shields.io/badge/Go-1.26-00ADD8?style=flat-square&logo=go&logoColor=white)
@@ -19,8 +19,8 @@
 
 1. **纳管与选型**：登记设备与凭据、导入厂商 MIB。OID 选型默认走 MIB 解析直出，语义映射只做增强、不作门槛。
 2. **先实测、再生成**：配置向导逐个 OID 向真设备实测，有值才入选；带病 OID 显式保留或剔除，测不过不生成。
-3. **生成配置**：五引擎按选型与关联成对生成 snmp.yml 与 vmagent 抓取配置；写入指向直接写进配置，不藏在部署旗标里。
-4. **合并下发与部署**：配置只合并、不覆盖既有内容；已验可部署的 27 个组件经 systemd / Docker 双通道部署，主机上的 Agent 只按单落盘、重载、回报。
+3. **生成配置**：三引擎按选型与关联成对生成 snmp.yml 与 vmagent 抓取配置；写入指向直接写进配置，不藏在部署旗标里。
+4. **合并下发与部署**：配置只合并、不覆盖既有内容；29 个在册组件经 systemd / Docker 双通道部署，主机上的 Agent 只按单落盘、重载、回报。
 5. **出图与合成**：面板构建按语义自动配图并下发 Grafana；平台持续实查组件与数据源状态，合成总览与关系链路图。
 
 ## 界面一览
@@ -78,8 +78,8 @@
 - [主机与主机详情（/hosts）](#sec-hosts)
 - [设备（/devices）](#sec-devices)
 - [组件与版本登记（部署向导第 2 步）](#sec-components)
-- [Prometheus 本体（组件 key：prometheus）](#sec-prometheus)
-- [categraf 本体（组件 key：categraf）](#sec-categraf)
+- [Prometheus（组件 key：prometheus）](#sec-prometheus)
+- [Categraf（组件 key：categraf）](#sec-categraf)
 - [grafana 平台组件面板包（部署 grafana 时自动下发）](#sec-grafana-pack)
 - [凭据（/credentials）](#sec-credentials)
 - [MIB 库与 OID 树（/mib-library、/mib-oid）](#sec-mib)
@@ -105,9 +105,7 @@
 
 
 
-- 点节点 / 边 / 主机分组查看详情；橙色描边 = 演示数据，灰色 = 状态未知。
-- 演示数据（[演示] 前缀 + demo 标记）仅用于链路图功能演示与验证，非真实部署
-  状态；演示节点状态全部为「未知」，健康合成未落地前不涂绿。
+- 点节点 / 边 / 主机分组查看详情；灰色 = 状态未知，状态未知不涂绿。
 - 关系边来自真实登记：实例部署关系与「组件一键关联」落库的关联边自动成图；
   对端被卸载或地址变更后，对应边与关联会标 stale 并注明原因，不静默保留。
 
@@ -119,7 +117,7 @@
 
 
 
-- 五步走：选组件 → 选版本 → 选主机 → 配置 → 预览建单。部署执行已开放。
+- 六步走：选组件 → 选版本 → 选主机 → 部署模式 → 配置文件 → 预览建单。部署执行已开放。
 - 版本步用全平台唯一的 VersionPicker，下拉选定、禁止手填版本号；可选项＝版本库中
   有据锁定的版本（版本号＋官方来源＋sha256，与 prep 台账对齐）；空集如实显示。
 - 配置步展示 configgen 产物全文，可编辑（走平台草稿通道并经校验）；与建单钉定的是
@@ -428,7 +426,7 @@
 
 <a id="sec-prometheus"></a>
 <details>
-<summary><b>Prometheus 本体（组件 key：prometheus）</b></summary>
+<summary><b>Prometheus（组件 key：prometheus）</b></summary>
 
 
 - 平台扩展组件，与 vmagent 的抓取配置是两回事：本体配置文件名
@@ -448,7 +446,7 @@
 
 <a id="sec-categraf"></a>
 <details>
-<summary><b>categraf 本体（组件 key：categraf）</b></summary>
+<summary><b>Categraf（组件 key：categraf）</b></summary>
 
 
 - 2026-11-25 起是正式组件（此前只作配置生成的采集目标）：部署向导可勾选，
