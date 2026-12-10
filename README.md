@@ -70,11 +70,18 @@
 
 单容器同出 UI 与 API，端口 3001，数据落在命名卷 `mibui-data`。
 
+镜像已发布到阿里云容器镜像服务（国内拉取友好）：
+`registry.cn-hangzhou.aliyuncs.com/evans743/snmp-mib-ui:latest`
+（另有版本标签 `v0.1.0`）。
+
 ```bash
 git clone https://github.com/Oumu33/snmp-mib-ui.git
 cd snmp-mib-ui
-docker compose up -d --build
+docker compose up -d
 ```
+
+compose 默认拉取已发布镜像；想本地构建，把 `docker-compose.yml` 里
+`image:` 行注释掉、取消 `build: .` 的注释后 `docker compose up -d --build`。
 
 打开 `http://<主机>:3001`，首次启动走两步向导：设主密钥 → 建管理员账号，
 完成后登录使用。数据持久化在卷 `mibui-data`（容器内 `/app/data`，含
