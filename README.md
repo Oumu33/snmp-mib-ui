@@ -75,6 +75,7 @@
 （另有版本标签 `v0.1.0`）。
 
 ```bash
+docker pull registry.cn-hangzhou.aliyuncs.com/evans743/snmp-mib-ui:latest
 git clone https://github.com/Oumu33/snmp-mib-ui.git
 cd snmp-mib-ui
 docker compose up -d
