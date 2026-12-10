@@ -1,7 +1,6 @@
 services:
   snmp-mib-ui:
     image: registry.cn-hangzhou.aliyuncs.com/evans743/snmp-mib-ui:latest
-    # 换 Docker Hub：image 改为 evans743/snmp-mib-ui:latest
     # 本地构建：注释 image 行、取消下一行注释
     # build: .
     container_name: snmp-mib-ui
