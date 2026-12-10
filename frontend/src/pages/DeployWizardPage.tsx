@@ -673,32 +673,10 @@ export default function DeployWizardPage({ role }: { role: string | null }) {
     return false;
   };
 
-  // 第 1 步分组（按平台组件 category 实际属性；未知类别排尾、段头示原名）
-  const CAT_ORDER = ['scrape', 'snmp', 'storage', 'alert', 'log', 'viz', 'probe', 'topology', 'agent_proxy', 'profile', 'tracing'];
-  const catLabel = (cat: string): string => {
-    const known: Record<string, string> = {
-      scrape: t('dw.cat.scrape'), snmp: t('dw.cat.snmp'), storage: t('dw.cat.storage'),
-      alert: t('dw.cat.alert'), log: t('dw.cat.log'), viz: t('dw.cat.viz'),
-      probe: t('dw.cat.probe'), topology: t('dw.cat.topology'),
-      agent_proxy: t('dw.cat.agent_proxy'), profile: t('dw.cat.profile'), tracing: t('dw.cat.tracing'),
-    };
-    return known[cat] ?? cat;
-  };
-  const compGroups = (() => {
-    const by = new Map<string, ComponentOut[]>();
-    for (const c of comps) {
-      const cat = c.category || 'other';
-      if (!by.has(cat)) by.set(cat, []);
-      by.get(cat)!.push(c);
-    }
-    const rank = (cat: string) => {
-      const i = CAT_ORDER.indexOf(cat);
-      return i >= 0 ? i : CAT_ORDER.length;
-    };
-    return [...by.entries()]
-      .sort((a, b) => rank(a[0]) - rank(b[0]) || a[0].localeCompare(b[0]))
-      .map(([cat, items]) => ({ cat, items }));
-  })();
+  // 第 1 步组件平铺（2026-12-10 用户亲定去分类）：29 件单网格、按显示名
+  // 字母序（不分大小写），分类分段撤销。
+  const sortedComps = [...comps].sort((a, b) =>
+    (a.display_name || a.name).toLowerCase().localeCompare((b.display_name || b.name).toLowerCase()));
   // 方块字母标记：组件键各段首字母（无官方图标时的统一风格标记，不冒充品牌图）
   const compMark = (key: string): string => {
     const parts = key.split(/[-_]/).filter(Boolean);
@@ -821,16 +799,11 @@ export default function DeployWizardPage({ role }: { role: string | null }) {
               <AlertDescription>{t('dw.step1.missingDeps', { list: missingDeps.join(joinSep) })}</AlertDescription>
             </Alert>
           )}
-          {/* 选组件方块（2026-12-10 二轮）：按平台类别分段、方块放大带字母标记、
+          {/* 选组件方块：单网格平铺按名称字母序、方块带字母标记、
               第二行默认版本·在册实例数真值；被封件禁用块＋未登记小标。 */}
-          <div className="space-y-4" role="group" aria-label={t('dw.step.1')}>
-            {compGroups.map((g) => (
-              <div key={g.cat}>
-                <p className="mb-1.5 text-xs font-medium text-muted-foreground">
-                  {catLabel(g.cat)} <span className="font-normal">· {g.items.length}</span>
-                </p>
+          <div role="group" aria-label={t('dw.step.1')}>
                 <div className="grid grid-cols-3 gap-2.5 lg:grid-cols-4 xl:grid-cols-5">
-                  {g.items.map((c) => {
+                  {sortedComps.map((c) => {
                     const on = selected.has(c.key);
                     const blocked = Boolean(c.deploy_blocked);
                     return (
@@ -867,8 +840,6 @@ export default function DeployWizardPage({ role }: { role: string | null }) {
                     );
                   })}
                 </div>
-              </div>
-            ))}
           </div>
           <div className="mt-auto pt-2">
             <Button disabled={selected.size === 0} onClick={() => setStep(2)}>
