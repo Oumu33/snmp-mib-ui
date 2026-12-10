@@ -1,0 +1,19 @@
+# 容器内平台配置（Dockerfile 拷入 configs/server.yaml）
+# 路径均按 CWD=/app 相对解析；data/ 为数据卷（platform.db、主密钥、备份、产物）。
+server:
+  addr: "0.0.0.0:3001"
+database:
+  path: "data/platform.db"
+  backups_root: "data/backups"
+seed:
+  components_yaml: "seed/components.yaml"
+master_key:
+  master_key_path: "data/master.key"
+deploy:
+  artifacts_root: "data/deploy-artifacts"
+  deploy_root: "/opt/mibui"
+  max_host_concurrency: 3
+  verify_vm_base_url: "http://127.0.0.1:8428"
+upstream:
+  sync_enabled: true
+  sync_interval_hours: 6

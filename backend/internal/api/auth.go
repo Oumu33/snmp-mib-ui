@@ -237,6 +237,10 @@ func (s *Server) localAdminUser() *model.UserAuth {
 func (s *Server) accessControl() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		path := c.Request.URL.Path
+		if !strings.HasPrefix(path, "/api/") && path != "/api" {
+			c.Next() // 静态 UI（单容器托管）不走 API 闸
+			return
+		}
 		if path == "/api/health" || path == "/api/auth/login" || strings.HasPrefix(path, "/api/setup/") {
 			c.Next()
 			return

@@ -64,7 +64,55 @@
 > 界面减负口径（2026-11-25 定版）：功能用法一律写在本 README，界面只留操作本身，
 > 不平铺说明文案；页面内仅保留字段标签、步骤标题与 ⓘ 点开式提示。
 
-## 功能目录
+## 部署
+
+### 方式一：Docker（推荐）
+
+单容器同出 UI 与 API，端口 3001，数据落在命名卷 `mibui-data`。
+
+```bash
+git clone https://github.com/Oumu33/snmp-mib-ui.git
+cd snmp-mib-ui
+docker compose up -d --build
+```
+
+打开 `http://<主机>:3001`，首次启动走两步向导：设主密钥 → 建管理员账号，
+完成后登录使用。数据持久化在卷 `mibui-data`（容器内 `/app/data`，含
+`platform.db`、主密钥 `master.key`、备份与部署产物目录），重启/升级容器
+数据不丢；`docker compose down` 不删卷，`docker compose down -v` 才会清数据。
+
+可选环境变量（写在 `docker-compose.yml` 的 `environment` 里）：
+
+- `MIBUI_VERIFY_VM_BASE_URL`：VictoriaMetrics 基址（部署终判证据源），
+  缺省 `http://127.0.0.1:8428`；VM 在宿主机上时填
+  `http://host.docker.internal:8428`。
+- `TZ`：时区，缺省随镜像，compose 示例为 `Asia/Shanghai`。
+
+改端口：改 `docker-compose.yml` 的 `ports` 左侧（如 `"8080:3001"`）。
+
+### 方式二：源码构建
+
+需要 Go 1.26 与 Node 22。
+
+```bash
+cd frontend && npm ci && npm run build && cd ..
+cd backend && go build -o server ./cmd/server && cd ..
+mkdir -p run && cp backend/server run/ && cp -r backend/migrations backend/seed run/
+mkdir -p run/configs && cp deploy/server.docker.yaml run/configs/server.yaml
+cp -r frontend/dist run/web
+cd run && MIBUI_WEB_ROOT=$PWD/web ./server
+```
+
+同样打开 `http://<主机>:3001` 走首次启动两步。数据落在运行目录的
+`data/`（`platform.db`、主密钥、备份、产物），备份时整目录带走。
+监听地址、数据路径等在 `configs/server.yaml` 里改。
+
+## 功能文档
+
+<details>
+<summary><b>功能文档（点开查看全部功能节）</b></summary>
+
+### 功能目录
 
 - [链路图（/）](#sec-graph)
 - [部署向导（/deploy-wizard）](#sec-deploy-wizard)
@@ -746,5 +794,7 @@
 
 - 正常（绿）/ 警告（黄）/ 异常（红）/ 未知（灰）；图例不平铺在任何页面，鼠标悬停
   在任意状态徽标上即见四色对照。未知一律灰，平台不把未知涂绿。
+
+</details>
 
 </details>

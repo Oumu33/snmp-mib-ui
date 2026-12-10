@@ -489,6 +489,9 @@ func NewRouter(s *Server) *gin.Engine {
 
 	// 其余一切 /api 路径：501 兜底（禁 404 混入未实现语义）
 	r.NoRoute(func(c *gin.Context) {
+		if serveWebStatic(c) {
+			return
+		}
 		if len(c.Request.URL.Path) >= 4 && c.Request.URL.Path[:4] == "/api" {
 			errBody(c, http.StatusNotImplemented, "not_implemented",
 				"接口未实现（WP-01 范围外）", gin.H{"path": c.Request.URL.Path})

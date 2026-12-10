@@ -1,0 +1,17 @@
+services:
+  snmp-mib-ui:
+    build: .
+    image: snmp-mib-ui
+    container_name: snmp-mib-ui
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    volumes:
+      - mibui-data:/app/data
+    environment:
+      # 可选：VictoriaMetrics 基址（部署终判证据源；缺省 http://127.0.0.1:8428）
+      # MIBUI_VERIFY_VM_BASE_URL: http://host.docker.internal:8428
+      TZ: Asia/Shanghai
+
+volumes:
+  mibui-data:
