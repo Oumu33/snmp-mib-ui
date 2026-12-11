@@ -87,6 +87,17 @@ docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart 
 docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart unless-stopped registry.cn-hangzhou.aliyuncs.com/evans743/snmp-mib-ui:latest-arm64
 ```
 
+国际用户可用 Docker Hub 镜像（`evans743/snmp-mib-ui`），x86_64 / ARM64：
+
+```bash
+docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart unless-stopped evans743/snmp-mib-ui:latest-amd64
+```
+
+```bash
+docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart unless-stopped evans743/snmp-mib-ui:latest-arm64
+```
+
+
 备注：`latest` / `v3.0.0` 是多架构清单，Docker 也会自动按本机架构拉取；
 版本版分架构标签同理：`v3.0.0-amd64`、`v3.0.0-arm64`。
 

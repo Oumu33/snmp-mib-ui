@@ -76,14 +76,25 @@ L'image est publiée sur Alibaba Cloud Container Registry (pratique pour les pul
 **x86_64 (amd64, PC / serveur typique) :**
 
 ```bash
-docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart unless-stopped registry.cn-hangzhou.aliyuncs.com/evans743/snmp-mib-ui:latest-amd64
+docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart unless-stopped evans743/snmp-mib-ui:latest-amd64
 ```
 
 **ARM64 (Raspberry Pi / serveur ARM / Apple Silicon) :**
 
 ```bash
+docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart unless-stopped evans743/snmp-mib-ui:latest-arm64
+```
+
+Users in China can use the Alibaba Cloud mirror (`registry.cn-hangzhou.aliyuncs.com/evans743/snmp-mib-ui`), x86_64 / ARM64:
+
+```bash
+docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart unless-stopped registry.cn-hangzhou.aliyuncs.com/evans743/snmp-mib-ui:latest-amd64
+```
+
+```bash
 docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart unless-stopped registry.cn-hangzhou.aliyuncs.com/evans743/snmp-mib-ui:latest-arm64
 ```
+
 
 Remarque : `latest` / `v3.0.0` sont des manifestes multi-architectures ; Docker tirera aussi automatiquement la bonne architecture. Les tags versionnés par architecture fonctionnent de même : `v3.0.0-amd64`, `v3.0.0-arm64`.
 
@@ -92,7 +103,7 @@ Ou utilisez compose (enregistrez ce qui suit sous `docker-compose.yml`, puis `do
 ```yaml
 services:
   snmp-mib-ui:
-    image: registry.cn-hangzhou.aliyuncs.com/evans743/snmp-mib-ui:latest
+    image: evans743/snmp-mib-ui:latest
     container_name: snmp-mib-ui
     restart: unless-stopped
     ports:

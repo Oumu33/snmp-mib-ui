@@ -76,14 +76,25 @@
 **x86_64 (amd64, सामान्य PC / सर्वर):**
 
 ```bash
-docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart unless-stopped registry.cn-hangzhou.aliyuncs.com/evans743/snmp-mib-ui:latest-amd64
+docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart unless-stopped evans743/snmp-mib-ui:latest-amd64
 ```
 
 **ARM64 (Raspberry Pi / ARM सर्वर / Apple Silicon):**
 
 ```bash
+docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart unless-stopped evans743/snmp-mib-ui:latest-arm64
+```
+
+Users in China can use the Alibaba Cloud mirror (`registry.cn-hangzhou.aliyuncs.com/evans743/snmp-mib-ui`), x86_64 / ARM64:
+
+```bash
+docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart unless-stopped registry.cn-hangzhou.aliyuncs.com/evans743/snmp-mib-ui:latest-amd64
+```
+
+```bash
 docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart unless-stopped registry.cn-hangzhou.aliyuncs.com/evans743/snmp-mib-ui:latest-arm64
 ```
+
 
 नोट: `latest` / `v3.0.0` मल्टी-आर्किटेक्चर मैनिफ़ेस्ट हैं; Docker सही आर्किटेक्चर स्वतः भी पुल करेगा। संस्करणयुक्त प्रति-आर्किटेक्चर टैग उसी तरह काम करते हैं: `v3.0.0-amd64`, `v3.0.0-arm64`।
 
@@ -92,7 +103,7 @@ docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart 
 ```yaml
 services:
   snmp-mib-ui:
-    image: registry.cn-hangzhou.aliyuncs.com/evans743/snmp-mib-ui:latest
+    image: evans743/snmp-mib-ui:latest
     container_name: snmp-mib-ui
     restart: unless-stopped
     ports:

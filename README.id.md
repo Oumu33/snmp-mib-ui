@@ -76,14 +76,25 @@ Image diterbitkan ke Alibaba Cloud Container Registry (ramah untuk penarikan dar
 **x86_64 (amd64, PC / server umum):**
 
 ```bash
-docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart unless-stopped registry.cn-hangzhou.aliyuncs.com/evans743/snmp-mib-ui:latest-amd64
+docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart unless-stopped evans743/snmp-mib-ui:latest-amd64
 ```
 
 **ARM64 (Raspberry Pi / server ARM / Apple Silicon):**
 
 ```bash
+docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart unless-stopped evans743/snmp-mib-ui:latest-arm64
+```
+
+Users in China can use the Alibaba Cloud mirror (`registry.cn-hangzhou.aliyuncs.com/evans743/snmp-mib-ui`), x86_64 / ARM64:
+
+```bash
+docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart unless-stopped registry.cn-hangzhou.aliyuncs.com/evans743/snmp-mib-ui:latest-amd64
+```
+
+```bash
 docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart unless-stopped registry.cn-hangzhou.aliyuncs.com/evans743/snmp-mib-ui:latest-arm64
 ```
+
 
 Catatan: `latest` / `v3.0.0` adalah manifes multi-arsitektur; Docker juga akan menarik arsitektur yang tepat secara otomatis. Tag berversi per arsitektur bekerja dengan cara yang sama: `v3.0.0-amd64`, `v3.0.0-arm64`.
 
@@ -92,7 +103,7 @@ Atau gunakan compose (simpan berikut ini sebagai `docker-compose.yml`, lalu `doc
 ```yaml
 services:
   snmp-mib-ui:
-    image: registry.cn-hangzhou.aliyuncs.com/evans743/snmp-mib-ui:latest
+    image: evans743/snmp-mib-ui:latest
     container_name: snmp-mib-ui
     restart: unless-stopped
     ports:
