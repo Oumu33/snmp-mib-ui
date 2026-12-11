@@ -72,7 +72,9 @@
 
 镜像已发布到阿里云容器镜像服务（国内拉取友好，amd64 / arm64 双架构）：
 `registry.cn-hangzhou.aliyuncs.com/evans743/snmp-mib-ui:latest`
-（另有版本标签 `v0.1.0`）。
+（另有版本标签 `v0.1.0`）。`latest` / `v0.1.0` 是多架构清单，Docker 会自动按
+本机架构拉取；需要手动指定架构时用分架构标签：`latest-amd64`、`latest-arm64`
+（版本版同理：`v0.1.0-amd64`、`v0.1.0-arm64`）。
 
 一条命令拉起（不用 clone 仓库）：
 
