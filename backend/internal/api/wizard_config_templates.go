@@ -545,8 +545,12 @@ scrape_configs:
 			return tplHeader("#", "pyroscope.yaml") + `server:
   http_listen_address: 0.0.0.0
   http_listen_port: 4040
-  # grpc 口默认 9095 与 loki 的 grpc 口撞（2026-11-24 真机 同机实锤），改 19095 避让。
-  grpc_listen_port: 19095
+  # grpc 口默认 9095 与 loki 的 grpc 口撞（2026-11-24 真机 同机实锤），定版 9097 避让
+  # （与种子端口登记一致）；metastore 客户端地址必须同步指向自身 grpc，否则默认
+  # localhost:9095 连不上、/ready 503（2026-12-11 vn2 实锤）。
+  grpc_listen_port: 9097
+metastore:
+  address: 127.0.0.1:9097
 storage:
   # storage_prefix 是存储后端内的键前缀，禁带前导斜杠（绝对路径会让 pyroscope 启动即退出：
   # "storage prefix starts with a slash"——2026-11-24 真机 真部署实锤）；数据落盘目录由
