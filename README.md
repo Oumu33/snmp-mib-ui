@@ -85,8 +85,8 @@ docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart 
 docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart unless-stopped registry.cn-hangzhou.aliyuncs.com/evans743/snmp-mib-ui:latest-arm64
 ```
 
-备注：`latest` / `v0.1.0` 是多架构清单，Docker 也会自动按本机架构拉取；
-版本版分架构标签同理：`v0.1.0-amd64`、`v0.1.0-arm64`。
+备注：`latest` / `v3.0.0` 是多架构清单，Docker 也会自动按本机架构拉取；
+版本版分架构标签同理：`v3.0.0-amd64`、`v3.0.0-arm64`。
 
 或用 compose（把下面存为 `docker-compose.yml` 后 `docker compose up -d`）：
 
