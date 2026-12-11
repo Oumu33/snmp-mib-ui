@@ -70,7 +70,7 @@
 
 单容器同出 UI 与 API，端口 3001，数据落在命名卷 `mibui-data`。
 
-镜像已发布到阿里云容器镜像服务（国内拉取友好）：
+镜像已发布到阿里云容器镜像服务（国内拉取友好，amd64 / arm64 双架构）：
 `registry.cn-hangzhou.aliyuncs.com/evans743/snmp-mib-ui:latest`
 （另有版本标签 `v0.1.0`）。
 

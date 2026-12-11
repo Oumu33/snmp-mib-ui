@@ -3,7 +3,7 @@
 # 运行：docker compose up -d   （或 docker run -p 3001:3001 -v mibui-data:/app/data snmp-mib-ui）
 
 # ---- 前端构建 ----
-FROM node:22-alpine AS web
+FROM --platform=$BUILDPLATFORM node:22-alpine AS web
 WORKDIR /src/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
@@ -11,12 +11,13 @@ COPY frontend/ ./
 RUN npm run build
 
 # ---- 后端构建 ----
-FROM golang:1.26-alpine AS server
+FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS server
 WORKDIR /src/backend
 COPY backend/go.mod backend/go.sum ./
 RUN go mod download
 COPY backend/ ./
-RUN CGO_ENABLED=0 go build -trimpath -o /out/server ./cmd/server
+ARG TARGETARCH
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH go build -trimpath -o /out/server ./cmd/server
 
 # ---- 运行镜像 ----
 FROM alpine:3.21
