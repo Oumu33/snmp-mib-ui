@@ -86,7 +86,7 @@ func (s *Server) handleBatchRetireInstances(c *gin.Context) {
 		results = append(results, item)
 	}
 	c.JSON(http.StatusOK, gin.H{
-		"data": gin.H{"results": results, "ok_count": okCount, "total": len(results)},
+		"data":         gin.H{"results": results, "ok_count": okCount, "total": len(results)},
 		"generated_at": nowMs(),
 		"note":         "逐件独立建单执行：成功件已入队下线、失败件逐件带原因、互不回滚；数据目录一律保留（清数据走单件退役二次确认）",
 	})
@@ -194,7 +194,9 @@ func (s *Server) createInstanceRetireOrder(u *model.UserAuth, inst *model.Compon
 	if len(modes) > 0 {
 		plan.DeployModes = modes
 	}
-	sum := sha256.Sum256([]byte(fmt.Sprintf("%s|instance-retire:%d", resolved.PlanHash, inst.ID)))
+	// 盐含实例 UpdatedAt（纪元）：退役→重装后实例行复用，旧终态退役单不得挡新退役
+	// （2026-12-11 夜莺 systemd 真测实锤）；同纪元重复提交仍幂等回放。
+	sum := sha256.Sum256([]byte(fmt.Sprintf("%s|instance-retire:%d:%d", resolved.PlanHash, inst.ID, inst.UpdatedAt)))
 	planHash := hex.EncodeToString(sum[:])
 	targets, _ := json.Marshal(plan)
 	steps, _ := json.Marshal(deploy.BuildOrderSteps(model.OrderTypeUninstall, keys, resolved.Hosts, func(k string) string { return deploy.ChannelFor(&plan, k) }))
@@ -230,8 +232,8 @@ func (s *Server) createInstanceRetireOrder(u *model.UserAuth, inst *model.Compon
 			"order_id": orderID, "batch": true, "host_id": hostID, "host_name": pv.HostName,
 			"component_key": key, "instance_id": inst.ID, "channel": pv.Channel,
 			"keep_data": true, "purge_confirmed": false,
-			"data":            "保留数据目录：" + strings.Join(pv.DataDirs, "、"),
-			"services":        pv.Services, "remove_files": pv.RemoveFiles,
+			"data":     "保留数据目录：" + strings.Join(pv.DataDirs, "、"),
+			"services": pv.Services, "remove_files": pv.RemoveFiles,
 			"config_targets_to_retire": targetIDs,
 			"note":                     "批量组件下线：按实例 id 建单，停服务 → 清安装与配置文件 → 数据目录保留 → 实例销登记、配置退出纳管、链路图节点移除",
 		}),

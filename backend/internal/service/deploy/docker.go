@@ -183,6 +183,8 @@ var dockerTemplates = map[string]dockerTemplate{
 		args:                []string{},
 		configContainerPath: "/etc/promtail/config.yml",
 		configFlag:          "-config.file=/etc/promtail/config.yml",
+		dataContainerPath:   "/var/lib/promtail",
+		user:                "1000:1000",
 	},
 	// pyroscope（grafana/pyroscope 实拉：User=pyroscope、Cmd=-config.file=/etc/pyroscope/config.yaml、
 	// Volumes=/data,/data-compactor,/data-metastore）：数据卷只登记主存储 /data（生成器单数据位）；
@@ -353,7 +355,25 @@ var dockerTemplates = map[string]dockerTemplate{
 		args:                []string{},
 		configContainerPath: "/app/etc/config.toml",
 		configFlag:          "",
+		// systemd 二进制模式（2026-12-11 用户令补）：n9e -configs <配置目录>
+		// （目录含 config.toml＋metrics.yaml，落盘步同目录交付）；/app/etc 由
+		// unit 渲染改写为主机配置路径的目录。
+		systemdArgs: []string{"-configs", "/app/etc"},
 	},
+}
+
+// rewriteDockerDataPaths docker 通道配置内容路径改写：模板按主机口径渲染数据目录
+// （<deploy_root>/data/<key>），容器内该路径不存在/无权限（loki mkdir /opt 拒、
+// promtail positions 同理）——落盘前改写为模板定版容器数据挂载点。
+func (e *Engine) rewriteDockerDataPaths(plan *model.OrderTargetPlan, key, content string) string {
+	if ChannelFor(plan, key) != model.DeployModeDocker {
+		return content
+	}
+	tpl, ok := dockerTemplates[key]
+	if !ok || tpl.dataContainerPath == "" {
+		return content
+	}
+	return strings.ReplaceAll(content, e.cfg.DeployRoot+"/data/"+key, tpl.dataContainerPath)
 }
 
 // DockerChannelCovered 组件是否被 docker 通道覆盖（建单闸与向导置灰依据）：

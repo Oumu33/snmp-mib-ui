@@ -38,6 +38,14 @@ type nightingaleGroupRequest struct {
 	MySQLPassword  string `json:"mysql_password"`   // 组 MySQL 口令（空=平台随机生成）
 	VMDataSourceID int64  `json:"vm_datasource_id"` // 平台 VM 数据源（空=恰一个 victoriametrics 数据源时自动解析）
 	ExecMode       string `json:"exec_mode"`        // dry_run|execute（缺省 dry_run）
+	// DeployMode 部署模式（2026-12-11 用户令补）：空/docker=成组整组；systemd=官方
+	// n9e 二进制 systemd 通道，外接已有 MySQL/Redis（下四项必填面见建单闸）。
+	DeployMode    string `json:"deploy_mode"`
+	MySQLAddr     string `json:"mysql_addr"`     // systemd 模式外接 MySQL host:port
+	MySQLUser     string `json:"mysql_user"`     // systemd 模式 MySQL 账号（空=n9e）
+	MySQLDB       string `json:"mysql_db"`       // systemd 模式库名（空=n9e）
+	RedisAddr     string `json:"redis_addr"`     // systemd 模式外接 Redis host:port
+	RedisPassword string `json:"redis_password"` // systemd 模式 Redis 口令（可空）
 }
 
 // handleCreateNightingaleGroup POST /api/nightingale-deploy-groups。
@@ -82,12 +90,35 @@ func (s *Server) handleCreateNightingaleGroup(c *gin.Context) {
 			fmt.Sprintf("主机不在册（host_id=%d）——未纳管主机不许被部署计划引用", req.HostID), nil)
 		return
 	}
-	// 通道闸：夜莺成组=docker 通道（组伴生 mysql/redis 以容器定版模板成组下发；systemd 通道
-	// 无对应制品登记，不猜——与 dockerTemplates 未登记组件拒绝同口径）。
-	if blocked := s.dockerStateGate([]int64{req.HostID}, true); len(blocked) > 0 {
-		errBody(c, http.StatusUnprocessableEntity, "docker_state_blocked",
-			"目标主机 docker 状态不满足成组通道要求："+strings.Join(blocked, "；"), gin.H{"hosts": blocked})
+	mode := req.DeployMode
+	if mode == "" {
+		mode = model.DeployModeDocker
+	}
+	if mode != model.DeployModeDocker && mode != model.DeployModeSystemd {
+		errBody(c, http.StatusUnprocessableEntity, "deploy_mode_invalid", "deploy_mode 只许 docker|systemd", nil)
 		return
+	}
+	systemdMode := mode == model.DeployModeSystemd
+	if systemdMode {
+		if strings.TrimSpace(req.MySQLAddr) == "" || strings.TrimSpace(req.RedisAddr) == "" {
+			errBody(c, http.StatusUnprocessableEntity, "external_db_required",
+				"systemd 二进制模式外接已有 MySQL/Redis：mysql_addr 与 redis_addr 必填（host:port）", nil)
+			return
+		}
+		if req.MySQLPassword == "" {
+			errBody(c, http.StatusUnprocessableEntity, "external_db_required",
+				"systemd 二进制模式须提供外接 MySQL 账号口令 mysql_password（走凭据库，不进计划原文）", nil)
+			return
+		}
+	}
+	// 通道闸：成组=docker 通道（组伴生 mysql/redis 以容器定版模板成组下发）；
+	// systemd 二进制模式不经 docker，不查 docker 状态。
+	if !systemdMode {
+		if blocked := s.dockerStateGate([]int64{req.HostID}, true); len(blocked) > 0 {
+			errBody(c, http.StatusUnprocessableEntity, "docker_state_blocked",
+				"目标主机 docker 状态不满足成组通道要求："+strings.Join(blocked, "；"), gin.H{"hosts": blocked})
+			return
+		}
 	}
 	// 组件在册闸（组件缺位=种子未同步，先于口令/数据源校验显形）。
 	comp, err := s.DB.GetComponentByKey("nightingale")
@@ -123,7 +154,7 @@ func (s *Server) handleCreateNightingaleGroup(c *gin.Context) {
 	mysqlPass := req.MySQLPassword
 	mysqlReused := false
 	var mysqlCredID int64
-	if mysqlPass == "" {
+	if mysqlPass == "" && !systemdMode {
 		if id, found := s.reuseNightingaleMySQLCredential("nightingale-mysql-" + groupName); found {
 			mysqlCredID = id
 			mysqlReused = true
@@ -142,12 +173,14 @@ func (s *Server) handleCreateNightingaleGroup(c *gin.Context) {
 		errBody(c, http.StatusUnprocessableEntity, "vm_datasource_invalid", err.Error(), nil)
 		return
 	}
-	// 组伴生镜像摘要锁定闸（mysql/redis）：digestfill 回填前整组拒绝（禁浮动 tag、禁编造摘要）。
-	if pending := deploy.NightingaleGroupImageLocksPending(); len(pending) > 0 {
-		errBody(c, http.StatusUnprocessableEntity, "group_image_digest_pending",
-			"夜莺成组伴生镜像摘要未锁定（"+strings.Join(pending, "、")+"）——digestfill 实拉回填前整组不许部署（SPEC 10.1.0）",
-			gin.H{"pending": pending})
-		return
+	// 组伴生镜像摘要锁定闸（mysql/redis，docker 成组专用）：digestfill 回填前整组拒绝。
+	if !systemdMode {
+		if pending := deploy.NightingaleGroupImageLocksPending(); len(pending) > 0 {
+			errBody(c, http.StatusUnprocessableEntity, "group_image_digest_pending",
+				"夜莺成组伴生镜像摘要未锁定（"+strings.Join(pending, "、")+"）——digestfill 实拉回填前整组不许部署（SPEC 10.1.0）",
+				gin.H{"pending": pending})
+			return
+		}
 	}
 	// 版本钉定闸：版本归属夜莺且已锁定（digest_pending=1 → docker 建单闸拒绝）。
 	pin, err := s.DB.GetVersionByID(comp.ID, req.VersionID)
@@ -182,11 +215,24 @@ func (s *Server) handleCreateNightingaleGroup(c *gin.Context) {
 			return
 		}
 	}
+	var redisCredID int64
+	if systemdMode && req.RedisPassword != "" {
+		redisCredID, err = s.DB.CreateCredential(s.MK.Encrypt, model.CredentialWriteParams{
+			Name: "nightingale-redis-" + groupName, Kind: model.CredentialKindAPIToken, Secret: req.RedisPassword,
+		}, actor)
+		if err != nil {
+			errBody(c, http.StatusInternalServerError, "db_error", "Redis 口令凭据建档失败: "+err.Error(), nil)
+			return
+		}
+	}
 	// n9e 部署配置（cred:// 引用 MySQL 口令；首启自动建表口径写明；内嵌 TSDB 关闭）。
 	// 载体文件名 nightingale-config.toml（deploy_plan 目标按文件名全局唯一定位；config.toml 已被
 	// categraf 占用——prometheus/prometheus-server.yml 同先例）；目标机落盘路径仍是
 	// etc/nightingale/config.toml（组 compose 挂载 /app/etc/config.toml）。
 	configContent := nightingaleDeployConfig(mysqlCredID, groupName)
+	if systemdMode {
+		configContent = nightingaleSystemdConfig(mysqlCredID, redisCredID, groupName, req)
+	}
 	targetID, err := s.DB.EnsureConfigTarget(nil, "deploy_plan", "nightingale-config.toml", "toml")
 	if err != nil {
 		errBody(c, http.StatusInternalServerError, "db_error", "夜莺配置目标建档失败: "+err.Error(), nil)
@@ -205,7 +251,7 @@ func (s *Server) handleCreateNightingaleGroup(c *gin.Context) {
 		s.renderUserError(c, err)
 		return
 	}
-	planMode, planModes, merr := deploy.ValidateDeployModes(resolved, model.DeployModeDocker, nil)
+	planMode, planModes, merr := deploy.ValidateDeployModes(resolved, mode, nil)
 	if merr != nil {
 		s.renderUserError(c, merr)
 		return
@@ -221,12 +267,18 @@ func (s *Server) handleCreateNightingaleGroup(c *gin.Context) {
 		VMDataSourceID:            vm.ID,
 		VMDataSourceName:          vm.Name,
 		VMDataSourceURL:           vm.BaseURL,
+		Mode:                      mode,
+		MySQLAddr:                 strings.TrimSpace(req.MySQLAddr),
+		MySQLUser:                 strings.TrimSpace(req.MySQLUser),
+		MySQLDB:                   strings.TrimSpace(req.MySQLDB),
+		RedisAddr:                 strings.TrimSpace(req.RedisAddr),
+		RedisPasswordCredentialID: redisCredID,
 	}
 	// 件6 建单前预检（端口登记表/磁盘/同名组件；不过即 422，逐项人话原因）。
 	if !s.orderPrecheckGate(c, deploy.OrderPrecheckInput{
 		OrderType: model.OrderTypeInstall, Requested: []string{"nightingale"}, Keys: resolved.OrderKeys,
 		Components: resolved.Components, Hosts: resolved.Hosts,
-		ModeFor: func(k string) string { return model.DeployModeDocker },
+		ModeFor: func(k string) string { return mode },
 	}) {
 		return
 	}
@@ -261,11 +313,30 @@ func (s *Server) handleCreateNightingaleGroup(c *gin.Context) {
 	versionPins := map[string]model.OrderVersionPin{
 		"nightingale": {VersionID: pin.ID, Version: pin.Version, ImageDigest: pin.ImageDigest, ImageDigestOCI: pin.ImageDigestOCI},
 	}
+	artifacts := map[string]model.ArtifactRef{}
+	if systemdMode {
+		// systemd 二进制模式产物：官方 n9e 二进制须已登记在平台产物根
+		// nightingale/component-binary（sha 与版本锁定 image_digest 对账）。
+		artPath := s.Deploy.ArtifactsRoot() + "/nightingale/component-binary"
+		art, verr := deploy.ValidateArtifact(s.Deploy.ArtifactsRoot(), "nightingale",
+			model.ArtifactRef{Source: model.ArtifactSourceLocalFile, Path: artPath})
+		if verr != nil {
+			errBody(c, http.StatusUnprocessableEntity, "artifact_required",
+				"systemd 二进制模式须先登记官方 n9e 二进制产物（"+artPath+"）："+verr.Error(), nil)
+			return
+		}
+		if pin.ImageDigest != "" && art.SHA256 != pin.ImageDigest {
+			errBody(c, http.StatusUnprocessableEntity, "version_artifact_mismatch",
+				"n9e 二进制 sha256 与钉定版本锁定摘要不一致——所选版本必须等于实跑产物，禁错版上机", nil)
+			return
+		}
+		artifacts["nightingale"] = art
+	}
 	plan := model.OrderTargetPlan{
 		OrderType: model.OrderTypeInstall, ExecMode: req.ExecMode,
 		ComponentKeys: []string{"nightingale"}, ResolvedKeys: resolved.OrderKeys,
 		AutoAdded: []string{}, HostIDs: []int64{req.HostID},
-		Artifacts: map[string]model.ArtifactRef{}, Configs: configs,
+		Artifacts: artifacts, Configs: configs,
 		DeployMode: planMode, DeployModes: planModes,
 		Versions: versionPins, Components: resolved.Components, Notes: notes,
 		NightingaleGroup: spec,
@@ -403,6 +474,12 @@ Port = 17000
 ExposeMetrics = true
 PProf = false
 
+[HTTP.JWTAuth]
+# unit: min（缺此段 AccessExpired=0，token 即发即过期、前端登录死循环——官方模板口径）
+AccessExpired = 1500
+RefreshExpired = 10080
+RedisKeyPrefix = "/jwt/"
+
 [DB]
 DBType = "mysql"
 DSN = "n9e:cred://` + fmt.Sprintf("%d", mysqlCredID) + `@tcp(mibui-nightingale-mysql:3306)/n9e?charset=utf8mb4&collation=utf8mb4_general_ci&parseTime=True&loc=Local"
@@ -459,4 +536,74 @@ func mustJSONGroup(v any) json.RawMessage {
 		return json.RawMessage(`{}`)
 	}
 	return b
+}
+
+// nightingaleSystemdConfig systemd 二进制模式配置渲染：外接已有 MySQL/Redis
+// （连接参数明文、口令 cred:// 引用通道层回填 0600 落盘）；内嵌 TSDB 关闭。
+func nightingaleSystemdConfig(mysqlCredID, redisCredID int64, groupName string, req nightingaleGroupRequest) string {
+	user := strings.TrimSpace(req.MySQLUser)
+	if user == "" {
+		user = "n9e"
+	}
+	db := strings.TrimSpace(req.MySQLDB)
+	if db == "" {
+		db = "n9e"
+	}
+	redisPass := ""
+	if redisCredID > 0 {
+		redisPass = "\nPassword = \"cred://" + fmt.Sprintf("%d", redisCredID) + "\""
+	}
+	return "# etc/nightingale/config.toml —— mibui-fusion 夜莺 systemd 二进制模式配置（引擎渲染，cred:// 通道层回填后 0600 落盘）\n" +
+		"# 组名：" + groupName + "；外接已有 MySQL/Redis（库须预先建好，n9e 首启自动迁移建表）。\n" +
+		`[Global]
+RunMode = "release"
+
+[Log]
+Dir = "logs"
+Level = "INFO"
+Output = "stdout"
+
+[HTTP]
+Host = "0.0.0.0"
+Port = 17000
+ExposeMetrics = true
+PProf = false
+
+[HTTP.JWTAuth]
+# unit: min（缺此段 AccessExpired=0，token 即发即过期、前端登录死循环——官方模板口径）
+AccessExpired = 1500
+RefreshExpired = 10080
+RedisKeyPrefix = "/jwt/"
+
+[DB]
+DBType = "mysql"
+DSN = "` + user + `:cred://` + fmt.Sprintf("%d", mysqlCredID) + `@tcp(` + strings.TrimSpace(req.MySQLAddr) + `)/` + db + `?charset=utf8mb4&collation=utf8mb4_general_ci&parseTime=True&loc=Local"
+Debug = false
+
+[Redis]
+Address = "` + strings.TrimSpace(req.RedisAddr) + `"
+RedisType = "standalone"` + redisPass + `
+
+[Alert.Heartbeat]
+Interval = 1000
+EngineName = "default"
+
+[Center]
+MetricsYamlFile = "./etc/metrics.yaml"
+
+[Center.AnonymousAccess]
+PromQuerier = false
+AlertDetail = false
+
+[Pushgw]
+LabelRewrite = true
+ForceUseServerTS = true
+
+[EmbeddedTSDB]
+Enable = false
+
+[Ibex]
+Enable = true
+RPCListen = "0.0.0.0:20090"
+`
 }

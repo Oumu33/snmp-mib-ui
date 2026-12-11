@@ -70,17 +70,23 @@
 
 单容器同出 UI 与 API，端口 3001，数据落在命名卷 `mibui-data`。
 
-镜像已发布到阿里云容器镜像服务（国内拉取友好，amd64 / arm64 双架构）：
-`registry.cn-hangzhou.aliyuncs.com/evans743/snmp-mib-ui:latest`
-（另有版本标签 `v0.1.0`）。`latest` / `v0.1.0` 是多架构清单，Docker 会自动按
-本机架构拉取；需要手动指定架构时用分架构标签：`latest-amd64`、`latest-arm64`
-（版本版同理：`v0.1.0-amd64`、`v0.1.0-arm64`）。
+镜像已发布到阿里云容器镜像服务（国内拉取友好）。按你的机器架构选一条命令
+直接拉起（不用 clone 仓库）：
 
-一条命令拉起（不用 clone 仓库）：
+**x86_64（amd64，普通 PC / 服务器）：**
 
 ```bash
-docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart unless-stopped registry.cn-hangzhou.aliyuncs.com/evans743/snmp-mib-ui:latest
+docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart unless-stopped registry.cn-hangzhou.aliyuncs.com/evans743/snmp-mib-ui:latest-amd64
 ```
+
+**ARM64（树莓派 / ARM 服务器 / Apple Silicon）：**
+
+```bash
+docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart unless-stopped registry.cn-hangzhou.aliyuncs.com/evans743/snmp-mib-ui:latest-arm64
+```
+
+备注：`latest` / `v0.1.0` 是多架构清单，Docker 也会自动按本机架构拉取；
+版本版分架构标签同理：`v0.1.0-amd64`、`v0.1.0-arm64`。
 
 或用 compose（把下面存为 `docker-compose.yml` 后 `docker compose up -d`）：
 

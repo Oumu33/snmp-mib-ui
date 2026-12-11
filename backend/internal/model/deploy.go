@@ -258,6 +258,18 @@ type NightingaleGroupSpec struct {
 	VMDataSourceID   int64  `json:"vm_datasource_id"`
 	VMDataSourceName string `json:"vm_datasource_name"`
 	VMDataSourceURL  string `json:"vm_datasource_url"`
+	// Mode 部署模式（2026-12-11 用户令补 systemd 二进制模式）：空/docker=成组整组
+	// （MySQL+Redis 伴生容器）；systemd=官方 n9e 二进制 systemd 通道，外接已有
+	// MySQL/Redis（连接参数下四字段，口令仍只存凭据引用）。
+	Mode string `json:"mode,omitempty"`
+	// MySQLAddr/User/DB systemd 模式外接 MySQL 连接参数（host:port/账号/库名）。
+	MySQLAddr string `json:"mysql_addr,omitempty"`
+	MySQLUser string `json:"mysql_user,omitempty"`
+	MySQLDB   string `json:"mysql_db,omitempty"`
+	// RedisAddr systemd 模式外接 Redis 地址（host:port）；RedisPasswordCredentialID
+	// 可空（无口令 Redis）。
+	RedisAddr                 string `json:"redis_addr,omitempty"`
+	RedisPasswordCredentialID int64  `json:"redis_password_credential_id,omitempty"`
 }
 
 // RollbackItemPin 整单回滚的单项目标（一台主机上的一个组件回到原订单之前的状态）。

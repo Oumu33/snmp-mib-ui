@@ -743,6 +743,24 @@ export interface CreateOrderIn {
   config_carry?: { target_id: number; inputs_hash: string; accept: number[] };
 }
 
+export interface NightingaleGroupIn {
+  host_id: number;
+  version_id: number;
+  admin_password: string;
+  mysql_password?: string;
+  exec_mode: string;
+  deploy_mode: 'docker' | 'systemd';
+  mysql_addr?: string;
+  mysql_user?: string;
+  mysql_db?: string;
+  redis_addr?: string;
+  redis_password?: string;
+}
+
+export function createNightingaleGroup(p: NightingaleGroupIn): Promise<{ data: { order_id: number }; note?: string }> {
+  return postJSON('/api/nightingale-deploy-groups', p);
+}
+
 export function createDeployOrder(p: CreateOrderIn): Promise<{ data: DeployOrderOut; idempotent_replay: boolean; generated_at: number; note?: string }> {
   // ：uninstall/upgrade 型建单与退役口等效、后端按型立闸（路径判不了
   // 请求体分型）——这两型显式带确认码头，其余型不带。

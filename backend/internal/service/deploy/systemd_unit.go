@@ -131,7 +131,7 @@ func (e *Engine) systemdUnitContent(plan *model.OrderTargetPlan, hostID int64, k
 		// 无参脚本类常驻服务：ExecStart 只写二进制本体（脚本自带 shebang）。
 		form = "direct"
 		execStart = bin
-	} else if hasTpl && (len(tpl.args) > 0 || (hasCfg && tpl.configFlag != "")) {
+	} else if hasTpl && (len(tpl.args) > 0 || len(tpl.systemdArgs) > 0 || (hasCfg && tpl.configFlag != "")) {
 		// 配置类/纯模板：模板 args＋configFlag 的容器路径改写为主机路径。
 		form = "direct"
 		// 配置主机路径与落盘步同一解析（resolveConfigHostPath）：旧实现直填
@@ -149,6 +149,10 @@ func (e *Engine) systemdUnitContent(plan *model.OrderTargetPlan, hostID int64, k
 			const cfgPlaceholder = "\x00MIBUI_CFG_PATH\x00"
 			if tpl.configContainerPath != "" && hasCfg {
 				s = strings.ReplaceAll(s, tpl.configContainerPath, cfgPlaceholder)
+				// 配置目录引用（如 n9e -configs /app/etc）改写为配置落盘目录
+				if dir := path.Dir(tpl.configContainerPath); dir != "/" && dir != "." {
+					s = strings.ReplaceAll(s, dir, path.Dir(cfgHostPath))
+				}
 			}
 			if tpl.dataContainerPath != "" {
 				s = strings.ReplaceAll(s, tpl.dataContainerPath, fmt.Sprintf("%s/data/%s", root, key))

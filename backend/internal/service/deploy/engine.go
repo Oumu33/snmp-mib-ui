@@ -876,7 +876,7 @@ func (e *Engine) execStep(ctx context.Context, ch sshx.Channel, o *model.DeployO
 			}
 		}
 		//  夜莺成组：组健康三面（mysql/redis TCP＋n9e HTTP）——任一面未过整组不涂绿。
-		if s.ComponentKey == "nightingale" && plan.NightingaleGroup != nil && ChannelFor(plan, s.ComponentKey) == model.DeployModeDocker {
+		if s.ComponentKey == "nightingale" && plan.NightingaleGroup != nil {
 			detail, herr := e.stepHealthCheckNightingaleGroup(ctx, ch, plan, s)
 			return detail, false, herr
 		}
@@ -998,6 +998,7 @@ func (e *Engine) stepDeployConfig(ctx context.Context, ch sshx.Channel, o *model
 		// 落地）；操作者自备配置（无平台标记）与在管文件一律不覆盖。
 		hostIP := e.deployHostIP(hostID, plan)
 		if fileName, content, hasTpl := installDefaultConfigForHost(s.ComponentKey, hostIP); hasTpl {
+			content = e.rewriteDockerDataPaths(plan, s.ComponentKey, content)
 			fbRef := model.ConfigPayloadRef{FilePath: fileName}
 			remote := e.resolveConfigHostPath(fbRef, s.ComponentKey)
 			sum := sha256.Sum256([]byte(content))
@@ -1066,12 +1067,26 @@ func (e *Engine) stepDeployConfig(ctx context.Context, ch sshx.Channel, o *model
 	if err != nil {
 		return nil, fmt.Errorf("cred:// 回填失败: %w", err)
 	}
+	content = e.rewriteDockerDataPaths(plan, s.ComponentKey, content)
 	mode := FileModeForContent(ref.CredentialBearing, cv.Content)
 	// 落盘位与 unit 渲染同一解析（resolveConfigHostPath）：只携版本引用时按
 	// 版本目标登记名落盘，不再按旧缺省写 …/config 与 unit 指向脱节。
 	remote := e.resolveConfigHostPath(ref, s.ComponentKey)
 	if err := ch.PutFile(ctx, remote, []byte(content), mode); err != nil {
 		return nil, fmt.Errorf("配置落盘失败: %w", err)
+	}
+	// 夜莺 systemd 二进制模式：-configs 目录须含官方 metrics.yaml，同目录交付。
+	if s.ComponentKey == "nightingale" && ChannelFor(plan, s.ComponentKey) == model.DeployModeSystemd {
+		metricsPath := path.Dir(remote) + "/metrics.yaml"
+		if err := ch.PutFile(ctx, metricsPath, nightingaleMetricsYAML, 0o644); err != nil {
+			return nil, fmt.Errorf("夜莺 metrics.yaml 落盘失败: %w", err)
+		}
+		// 凭据配置 0600 属主为部署账号，unit 以 mibdeploy 运行读不到——组读放行。
+		if mode == 0o600 {
+			if r, rerr := ch.Run(ctx, "/usr/bin/chgrp mibdeploy "+remote+" && /usr/bin/chmod 0640 "+remote, sshx.RunOpts{Timeout: 15 * time.Second}); rerr != nil || r == nil || r.ExitCode != 0 {
+				return nil, fmt.Errorf("夜莺配置读者组适配失败（chgrp mibdeploy+chmod 0640）: %v", rerr)
+			}
+		}
 	}
 	rh, err := ch.RemoteHash(ctx, remote)
 	if err != nil {

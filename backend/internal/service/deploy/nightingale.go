@@ -22,6 +22,7 @@ package deploy
 
 import (
 	"context"
+	_ "embed"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -485,13 +486,13 @@ func (e *Engine) stepHealthCheckNightingaleGroup(ctx context.Context, ch sshx.Ch
 	// 施加于 timeout 进程本身，timeout 无程序可跑恒退出 125，探针在任何主机上
 	// 都不可能成功（与 MySQL 启动快慢无关，mysqld 1 秒就绪时同样判败）。正形
 	// 必须把 /dev/tcp 连接放进 timeout 辖下的子 bash：timeout 3 bash -c 'exec 3<>…'。
-	for _, face := range []struct {
-		name string
-		port int
-	}{
-		{"mysql", n9eMySQLPort}, {"redis", n9eRedisPort},
-	} {
-		cmd := fmt.Sprintf("/bin/bash -c 'timeout 3 /bin/bash -c \"exec 3<>/dev/tcp/127.0.0.1/%d\"' 2>/dev/null; echo exit=$?", face.port)
+	type faceT struct{ name, addr string }
+	facesList := []faceT{{"mysql", fmt.Sprintf("127.0.0.1:%d", n9eMySQLPort)}, {"redis", fmt.Sprintf("127.0.0.1:%d", n9eRedisPort)}}
+	if plan.NightingaleGroup != nil && plan.NightingaleGroup.Mode == model.DeployModeSystemd {
+		facesList = []faceT{{"mysql", plan.NightingaleGroup.MySQLAddr}, {"redis", plan.NightingaleGroup.RedisAddr}}
+	}
+	for _, face := range facesList {
+		cmd := fmt.Sprintf("/bin/bash -c 'timeout 3 /bin/bash -c \"exec 3<>/dev/tcp/%s\"' 2>/dev/null; echo exit=$?", strings.Replace(face.addr, ":", "/", 1))
 		deadline := time.Now().Add(120 * time.Second)
 		var r *sshx.RunResult
 		var err error
@@ -510,13 +511,13 @@ func (e *Engine) stepHealthCheckNightingaleGroup(ctx context.Context, ch sshx.Ch
 			time.Sleep(3 * time.Second)
 		}
 		faces = append(faces, map[string]string{
-			"face": face.name, "probe": fmt.Sprintf("tcp/127.0.0.1:%d", face.port),
+			"face": face.name, "probe": "tcp/" + face.addr,
 			"result": boolResult(ok), "exit": runExitView(err, r),
 			"attempts": fmt.Sprintf("%d", attempts),
 		})
 		if !ok {
 			return mustJSONRaw(map[string]any{"faces": faces}),
-				fmt.Errorf("组伴生服务 %s 端口 %d 探活未过（120s 重试窗耗尽）——整组不涂绿", face.name, face.port)
+				fmt.Errorf("组伴生服务 %s %s 探活未过（120s 重试窗耗尽）——整组不涂绿", face.name, face.addr)
 		}
 	}
 	// n9e HTTP 探活（注册探活口径 verified=false → fallback /metrics 200；probe-verification 同口径）。
@@ -680,6 +681,17 @@ func (e *Engine) nightingaleGroupRollback(ctx context.Context, ch sshx.Channel, 
 	hr *model.HostRun, failed *model.OrderStep, prevDetail json.RawMessage) json.RawMessage {
 	if ctx.Err() != nil {
 		return appendRollbackNote(prevDetail, map[string]any{"rollback": "skipped", "reason": "任务取消（用户取消：执行器真停）"})
+	}
+	if plan.NightingaleGroup.Mode == model.DeployModeSystemd {
+		// systemd 二进制模式判败回滚：停 unit（外接 MySQL/Redis 不动——非平台伴生）。
+		rollback := map[string]any{"rollback": "attempted", "trigger": "install_step_failed", "mode": "systemd"}
+		if r, err := ch.Run(ctx, "/usr/bin/systemctl stop mibui-nightingale", sshx.RunOpts{Timeout: 60 * time.Second}); err == nil && r != nil && r.ExitCode == 0 {
+			rollback["unit_stopped"] = true
+		} else {
+			rollback["unit_stopped"] = false
+		}
+		rollback["note"] = "夜莺 systemd 模式安装判败回滚：unit 已停；外接 MySQL/Redis 为用户已有服务不动"
+		return appendRollbackNote(prevDetail, rollback)
 	}
 	rollback := map[string]any{"rollback": "attempted", "trigger": "install_step_failed", "actions": []any{}}
 	actions := func(m map[string]any) {
@@ -926,3 +938,9 @@ func n9eDatasourceUpsert(base, token, name, url string) (int64, error) {
 	}
 	return data.ID, nil
 }
+
+// nightingaleMetricsYAML 官方 v9.4.0 包内 etc/metrics.yaml（systemd 二进制模式
+// -configs 目录须含此件；docker 模式镜像自带）。
+//
+//go:embed assets/nightingale-metrics.yaml
+var nightingaleMetricsYAML []byte

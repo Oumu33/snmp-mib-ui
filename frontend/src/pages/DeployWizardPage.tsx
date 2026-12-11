@@ -11,7 +11,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import type { ColumnDef } from '@tanstack/react-table';
 import {
   listComponents, listHosts, previewDeployPlan, previewDeployPlanConfigs, parseDeployPlanConfigFields,
-  createConfigDraft, validateConfigVersion, applyDeployPlanConfigField, createDeployOrder, getDeployOrder, probeHostDocker,
+  createConfigDraft, validateConfigVersion, applyDeployPlanConfigField, createDeployOrder, createNightingaleGroup, getDeployOrder, probeHostDocker,
   dockerInstallBatch,
   ApiRequestError,
   type DockerInstallVia,
@@ -101,6 +101,8 @@ export default function DeployWizardPage({ role }: { role: string | null }) {
   // 部署模式状态（混合部署线第 4 步）：逐组件 systemd/docker 显式映射（全部组件 entries 落单；
   // 后端 DeployModesView 只把 docker 进计划哈希，systemd 项不影响哈希）。主机 docker 探测态随 hosts 刷新。
   const [deployModes, setDeployModes] = useState<Record<string, 'systemd' | 'docker'>>({});
+  // 夜莺专属参数（成组/二进制两模式共用建单口）：管理员新口令＋systemd 外接库
+  const [n9e, setN9e] = useState({ admin: '', mysqlPass: '', mysqlAddr: '', mysqlUser: '', mysqlDb: '', redisAddr: '', redisPass: '' });
   const [probing, setProbing] = useState<Set<number>>(new Set());
 
   // 建单状态：执行模式、execute 产物路径、订单与轮询详情
@@ -526,7 +528,7 @@ export default function DeployWizardPage({ role }: { role: string | null }) {
   const canPlaceOrder = plan && allConfigsReady;
   // execute 产物登记：docker 模式组件镜像即制品（锁定摘要核验在 image_fetch 步），免除本地产物
   const artifactsMissing = execMode === 'execute'
-    ? (plan?.resolved_component_keys ?? []).filter((k) => deployModes[k] !== 'docker' && !artifactsIn[k]?.trim())
+    ? (plan?.resolved_component_keys ?? []).filter((k) => k !== 'nightingale' && deployModes[k] !== 'docker' && !artifactsIn[k]?.trim())
     : [];
 
   const placeOrder = async () => {
@@ -534,6 +536,27 @@ export default function DeployWizardPage({ role }: { role: string | null }) {
     setBusy(true);
     setError(null);
     try {
+      // 夜莺单组件单主机走成组/二进制专用建单口（模式随 deployModes）
+      if (selected.size === 1 && selected.has('nightingale') && selHosts.size === 1) {
+        const mode = deployModes['nightingale'] ?? 'docker';
+        const r = await createNightingaleGroup({
+          host_id: [...selHosts][0],
+          version_id: selVersions['nightingale'],
+          admin_password: n9e.admin,
+          mysql_password: n9e.mysqlPass || undefined,
+          exec_mode: execMode,
+          deploy_mode: mode,
+          mysql_addr: n9e.mysqlAddr || undefined,
+          mysql_user: n9e.mysqlUser || undefined,
+          mysql_db: n9e.mysqlDb || undefined,
+          redis_addr: n9e.redisAddr || undefined,
+          redis_password: n9e.redisPass || undefined,
+        });
+        const o = await getDeployOrder(r.data.order_id);
+        setOrder(o.data.order);
+        setOrderHosts(null);
+        return;
+      }
       const configs: Record<string, { config_version_id: number; credential_bearing?: boolean }> = {};
       if (cfgPreview) {
         for (const e of cfgPreview.configs) {
@@ -1027,6 +1050,19 @@ export default function DeployWizardPage({ role }: { role: string | null }) {
                     </div>
                   </div>
                   {reason && <p className="mt-1 text-xs text-[var(--state-warn-text)]">{t('dw.step4.blockReason', { r: reason })}</p>}
+                  {k === 'nightingale' && (
+                    <div className="mt-3 grid grid-cols-2 gap-2">
+                      <Input type="password" placeholder="Nightingale admin password (new)" value={n9e.admin} onChange={(e) => setN9e({ ...n9e, admin: e.target.value })} />
+                      <Input type="password" placeholder={mode === 'systemd' ? 'MySQL password' : 'MySQL password (empty = auto)'} value={n9e.mysqlPass} onChange={(e) => setN9e({ ...n9e, mysqlPass: e.target.value })} />
+                      {mode === 'systemd' && (<>
+                        <Input placeholder="MySQL addr host:port" value={n9e.mysqlAddr} onChange={(e) => setN9e({ ...n9e, mysqlAddr: e.target.value })} />
+                        <Input placeholder="Redis addr host:port" value={n9e.redisAddr} onChange={(e) => setN9e({ ...n9e, redisAddr: e.target.value })} />
+                        <Input placeholder="MySQL user (n9e)" value={n9e.mysqlUser} onChange={(e) => setN9e({ ...n9e, mysqlUser: e.target.value })} />
+                        <Input placeholder="MySQL db (n9e)" value={n9e.mysqlDb} onChange={(e) => setN9e({ ...n9e, mysqlDb: e.target.value })} />
+                        <Input type="password" placeholder="Redis password (optional)" value={n9e.redisPass} onChange={(e) => setN9e({ ...n9e, redisPass: e.target.value })} />
+                      </>)}
+                    </div>
+                  )}
                   {dockerSwitchRecOf(k) && (
                     <Button
                       variant="outline"
