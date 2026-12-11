@@ -102,7 +102,7 @@ export default function DeployWizardPage({ role }: { role: string | null }) {
   // 后端 DeployModesView 只把 docker 进计划哈希，systemd 项不影响哈希）。主机 docker 探测态随 hosts 刷新。
   const [deployModes, setDeployModes] = useState<Record<string, 'systemd' | 'docker'>>({});
   // 夜莺专属参数（成组/二进制两模式共用建单口）：管理员新口令＋systemd 外接库
-  const [n9e, setN9e] = useState({ admin: '', mysqlPass: '', mysqlAddr: '', mysqlUser: '', mysqlDb: '', redisAddr: '', redisPass: '' });
+  const [n9e, setN9e] = useState({ admin: '', mysqlPass: '', mysqlAddr: '', mysqlUser: '', mysqlDb: '', redisAddr: '', redisPass: '', companion: true });
   const [probing, setProbing] = useState<Set<number>>(new Set());
 
   // 建单状态：执行模式、execute 产物路径、订单与轮询详情
@@ -551,6 +551,7 @@ export default function DeployWizardPage({ role }: { role: string | null }) {
           mysql_db: n9e.mysqlDb || undefined,
           redis_addr: n9e.redisAddr || undefined,
           redis_password: n9e.redisPass || undefined,
+          companion: mode === 'systemd' ? n9e.companion : undefined,
         });
         const o = await getDeployOrder(r.data.order_id);
         setOrder(o.data.order);
@@ -1054,7 +1055,13 @@ export default function DeployWizardPage({ role }: { role: string | null }) {
                     <div className="mt-3 grid grid-cols-2 gap-2">
                       <Input type="password" placeholder="Nightingale admin password (new)" value={n9e.admin} onChange={(e) => setN9e({ ...n9e, admin: e.target.value })} />
                       <Input type="password" placeholder={mode === 'systemd' ? 'MySQL password' : 'MySQL password (empty = auto)'} value={n9e.mysqlPass} onChange={(e) => setN9e({ ...n9e, mysqlPass: e.target.value })} />
-                      {mode === 'systemd' && (<>
+                      {mode === 'systemd' && (
+                        <label className="col-span-2 flex items-center gap-2 text-sm">
+                          <input type="checkbox" checked={n9e.companion} onChange={(e) => setN9e({ ...n9e, companion: e.target.checked })} />
+                          {t('dw.n9e.companion')}
+                        </label>
+                      )}
+                      {mode === 'systemd' && !n9e.companion && (<>
                         <Input placeholder="MySQL addr host:port" value={n9e.mysqlAddr} onChange={(e) => setN9e({ ...n9e, mysqlAddr: e.target.value })} />
                         <Input placeholder="Redis addr host:port" value={n9e.redisAddr} onChange={(e) => setN9e({ ...n9e, redisAddr: e.target.value })} />
                         <Input placeholder="MySQL user (n9e)" value={n9e.mysqlUser} onChange={(e) => setN9e({ ...n9e, mysqlUser: e.target.value })} />

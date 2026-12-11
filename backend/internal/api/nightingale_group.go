@@ -46,6 +46,7 @@ type nightingaleGroupRequest struct {
 	MySQLDB       string `json:"mysql_db"`       // systemd 模式库名（空=n9e）
 	RedisAddr     string `json:"redis_addr"`     // systemd 模式外接 Redis host:port
 	RedisPassword string `json:"redis_password"` // systemd 模式 Redis 口令（可空）
+	Companion     *bool  `json:"companion"`      // systemd 模式隐藏伴生 MySQL/Redis（空/true=伴生关联部署；false=外接已有库）
 }
 
 // handleCreateNightingaleGroup POST /api/nightingale-deploy-groups。
@@ -99,7 +100,12 @@ func (s *Server) handleCreateNightingaleGroup(c *gin.Context) {
 		return
 	}
 	systemdMode := mode == model.DeployModeSystemd
-	if systemdMode {
+	companion := systemdMode && (req.Companion == nil || *req.Companion)
+	if companion {
+		req.MySQLAddr = "127.0.0.1:3306"
+		req.RedisAddr = "127.0.0.1:6379"
+	}
+	if systemdMode && !companion {
 		if strings.TrimSpace(req.MySQLAddr) == "" || strings.TrimSpace(req.RedisAddr) == "" {
 			errBody(c, http.StatusUnprocessableEntity, "external_db_required",
 				"systemd 二进制模式外接已有 MySQL/Redis：mysql_addr 与 redis_addr 必填（host:port）", nil)
@@ -113,7 +119,7 @@ func (s *Server) handleCreateNightingaleGroup(c *gin.Context) {
 	}
 	// 通道闸：成组=docker 通道（组伴生 mysql/redis 以容器定版模板成组下发）；
 	// systemd 二进制模式不经 docker，不查 docker 状态。
-	if !systemdMode {
+	if !systemdMode || companion {
 		if blocked := s.dockerStateGate([]int64{req.HostID}, true); len(blocked) > 0 {
 			errBody(c, http.StatusUnprocessableEntity, "docker_state_blocked",
 				"目标主机 docker 状态不满足成组通道要求："+strings.Join(blocked, "；"), gin.H{"hosts": blocked})
@@ -154,7 +160,7 @@ func (s *Server) handleCreateNightingaleGroup(c *gin.Context) {
 	mysqlPass := req.MySQLPassword
 	mysqlReused := false
 	var mysqlCredID int64
-	if mysqlPass == "" && !systemdMode {
+	if mysqlPass == "" && (!systemdMode || companion) {
 		if id, found := s.reuseNightingaleMySQLCredential("nightingale-mysql-" + groupName); found {
 			mysqlCredID = id
 			mysqlReused = true
@@ -174,7 +180,7 @@ func (s *Server) handleCreateNightingaleGroup(c *gin.Context) {
 		return
 	}
 	// 组伴生镜像摘要锁定闸（mysql/redis，docker 成组专用）：digestfill 回填前整组拒绝。
-	if !systemdMode {
+	if !systemdMode || companion {
 		if pending := deploy.NightingaleGroupImageLocksPending(); len(pending) > 0 {
 			errBody(c, http.StatusUnprocessableEntity, "group_image_digest_pending",
 				"夜莺成组伴生镜像摘要未锁定（"+strings.Join(pending, "、")+"）——digestfill 实拉回填前整组不许部署（SPEC 10.1.0）",
@@ -268,6 +274,7 @@ func (s *Server) handleCreateNightingaleGroup(c *gin.Context) {
 		VMDataSourceName:          vm.Name,
 		VMDataSourceURL:           vm.BaseURL,
 		Mode:                      mode,
+		Companion:                 companion,
 		MySQLAddr:                 strings.TrimSpace(req.MySQLAddr),
 		MySQLUser:                 strings.TrimSpace(req.MySQLUser),
 		MySQLDB:                   strings.TrimSpace(req.MySQLDB),

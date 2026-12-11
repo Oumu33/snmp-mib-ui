@@ -262,6 +262,9 @@ type NightingaleGroupSpec struct {
 	// （MySQL+Redis 伴生容器）；systemd=官方 n9e 二进制 systemd 通道，外接已有
 	// MySQL/Redis（连接参数下四字段，口令仍只存凭据引用）。
 	Mode string `json:"mode,omitempty"`
+	// Companion systemd 模式隐藏伴生库（2026-12-11 用户亲令）：MySQL/Redis 不单独
+	// 显现为组件，随夜莺一单关联部署（伴生容器、回环端口、口令凭据库）；false=外接已有库。
+	Companion bool `json:"companion,omitempty"`
 	// MySQLAddr/User/DB systemd 模式外接 MySQL 连接参数（host:port/账号/库名）。
 	MySQLAddr string `json:"mysql_addr,omitempty"`
 	MySQLUser string `json:"mysql_user,omitempty"`

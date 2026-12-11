@@ -755,6 +755,7 @@ export interface NightingaleGroupIn {
   mysql_db?: string;
   redis_addr?: string;
   redis_password?: string;
+  companion?: boolean;
 }
 
 export function createNightingaleGroup(p: NightingaleGroupIn): Promise<{ data: { order_id: number }; note?: string }> {

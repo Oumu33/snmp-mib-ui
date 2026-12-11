@@ -785,12 +785,24 @@ func (e *Engine) execStep(ctx context.Context, ch sshx.Channel, o *model.DeployO
 	case model.StageImageFetch:
 		// docker 通道（混合部署线）：镜像按版本库锁定摘要拉取+RepoDigests 核验（无 local_file 产物）
 		//  夜莺成组：n9e＋mysql＋redis 三件逐件按锁定摘要拉取核验（组伴生摘要=组伴生台账）。
-		if s.ComponentKey == "nightingale" && plan.NightingaleGroup != nil && ChannelFor(plan, s.ComponentKey) == model.DeployModeDocker {
+		if s.ComponentKey == "nightingale" && plan.NightingaleGroup != nil && (ChannelFor(plan, s.ComponentKey) == model.DeployModeDocker || plan.NightingaleGroup.Companion) {
 			if dry {
 				return mustJSONRaw(map[string]string{"note": "dry-run：不拉取镜像（副作用步骤显式跳过；锁定摘要核验建单闸已过）"}), true, nil
 			}
 			detail, err := e.stepImageFetchNightingaleGroup(ctx, ch, o, plan, hr, s)
-			return detail, false, err
+			if err != nil || !plan.NightingaleGroup.Companion {
+				return detail, false, err
+			}
+			// systemd 伴生模式同一步再投递 n9e 二进制产物（伴生镜像＋本体二进制缺一不可）。
+			art, ok := plan.Artifacts[s.ComponentKey]
+			if !ok {
+				return detail, false, fmt.Errorf("夜莺 systemd 伴生模式无二进制产物引用")
+			}
+			artDetail, aerr := e.stepArtifact(ctx, ch, o, plan, hr, s, art, dry)
+			if aerr != nil {
+				return detail, false, aerr
+			}
+			return mustJSONRaw(map[string]any{"companion_images": json.RawMessage(detail), "artifact": json.RawMessage(artDetail)}), false, nil
 		}
 		if ChannelFor(plan, s.ComponentKey) == model.DeployModeDocker {
 			if dry {
@@ -819,7 +831,7 @@ func (e *Engine) execStep(ctx context.Context, ch sshx.Channel, o *model.DeployO
 				return e.stepUpgradeConfig(ctx, ch, o, plan, s, *ref)
 			}
 			//  夜莺成组：配置（cred:// 回填 0600）＋组 mysql 环境文件（0600）＋一单三服务 compose 落盘
-			if s.ComponentKey == "nightingale" && plan.NightingaleGroup != nil && ChannelFor(plan, s.ComponentKey) == model.DeployModeDocker {
+			if s.ComponentKey == "nightingale" && plan.NightingaleGroup != nil && (ChannelFor(plan, s.ComponentKey) == model.DeployModeDocker || plan.NightingaleGroup.Companion) {
 				return e.stepRenderConfigNightingaleGroup(ctx, ch, o, plan, s, hr)
 			}
 			if ChannelFor(plan, s.ComponentKey) == model.DeployModeDocker {
@@ -854,9 +866,46 @@ func (e *Engine) execStep(ctx context.Context, ch sshx.Channel, o *model.DeployO
 		}
 		// docker 通道（混合部署线）：docker compose up -d + inspect 运行态复核
 		//  夜莺成组：一单三服务整组起＋三容器逐件复核（任一未运行=整组启动失败）。
-		if s.ComponentKey == "nightingale" && plan.NightingaleGroup != nil && ChannelFor(plan, s.ComponentKey) == model.DeployModeDocker {
+		if s.ComponentKey == "nightingale" && plan.NightingaleGroup != nil && (ChannelFor(plan, s.ComponentKey) == model.DeployModeDocker || plan.NightingaleGroup.Companion) {
 			detail, serr := e.stepServiceStartNightingaleGroup(ctx, ch, plan, s)
-			return detail, false, serr
+			if serr != nil || !plan.NightingaleGroup.Companion {
+				return detail, false, serr
+			}
+			// systemd 伴生模式：等伴生 MySQL/Redis 回环端口就绪（首启初始化数十秒），再起 n9e unit。
+			// MySQL 真就绪判据=容器内 mysqladmin ping（端口开≠可登录，首启初始化期 EOF）。
+			{
+				deadline := time.Now().Add(240 * time.Second)
+				for {
+					r, rerr := ch.Run(ctx, "/usr/bin/docker exec mibui-nightingale-mysql mysqladmin ping -h127.0.0.1 --silent", sshx.RunOpts{Timeout: 15 * time.Second})
+					if rerr == nil && r != nil && r.ExitCode == 0 {
+						break
+					}
+					if time.Now().After(deadline) {
+						return detail, false, fmt.Errorf("伴生 MySQL 240s 未就绪（mysqladmin ping）")
+					}
+					time.Sleep(3 * time.Second)
+				}
+			}
+			for _, addr := range []string{"127.0.0.1/6379"} {
+				deadline := time.Now().Add(180 * time.Second)
+				for {
+					r, rerr := ch.Run(ctx, "/bin/bash -c 'timeout 3 /bin/bash -c \"exec 3<>/dev/tcp/"+addr+"\"' 2>/dev/null; echo exit=$?", sshx.RunOpts{Timeout: 10 * time.Second})
+					if rerr == nil && r != nil && r.ExitCode == 0 {
+						break
+					}
+					if time.Now().After(deadline) {
+						return detail, false, fmt.Errorf("伴生服务 %s 180s 未就绪", addr)
+					}
+					time.Sleep(3 * time.Second)
+				}
+			}
+			unitDetail, uerr := e.stepServiceStart(ctx, ch, plan, hr.HostID, s)
+			if uerr != nil {
+				return detail, false, uerr
+			}
+			merged := map[string]any{"companion": json.RawMessage(detail), "unit": json.RawMessage(unitDetail),
+				"note": "夜莺 systemd 伴生模式：MySQL/Redis 隐藏伴生随单关联部署（回环端口），n9e 本体 systemd unit"}
+			return mustJSONRaw(merged), false, nil
 		}
 		if ChannelFor(plan, s.ComponentKey) == model.DeployModeDocker {
 			detail, serr := e.stepServiceStartDocker(ctx, ch, plan, s)

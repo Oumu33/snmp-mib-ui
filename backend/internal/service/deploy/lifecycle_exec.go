@@ -62,6 +62,20 @@ func (e *Engine) stepBinaryBackup(ctx context.Context, ch sshx.Channel, hr *mode
 	}), nil
 }
 
+// nightingaleCompanionDown 夜莺 systemd 伴生模式退役：伴生 MySQL/Redis compose 整组 down
+// （compose 文件在场才执行；外接库模式无此文件、零动作）。
+func (e *Engine) nightingaleCompanionDown(ctx context.Context, ch sshx.Channel, s *model.OrderStep) {
+	if s.ComponentKey != "nightingale" {
+		return
+	}
+	composePath := e.composeFilePath(s.ComponentKey)
+	ex, err := ch.Run(ctx, "/usr/bin/test -f "+composePath, sshx.RunOpts{Timeout: 5 * time.Second})
+	if err != nil || ex == nil || ex.ExitCode != 0 {
+		return
+	}
+	_, _ = ch.Run(ctx, "/usr/bin/docker compose -p mibui-nightingale -f "+composePath+" down", sshx.RunOpts{Timeout: dockerComposeTimeout})
+}
+
 // stepServiceStop 停旧版（upgrade=service_stop_old / uninstall=service_stop 共用）：
 // is-active 先读（未在跑=如实注记不冒充执行了 stop）→ 在跑才 sudo stop → is-active 复核非 active。
 func (e *Engine) stepServiceStop(ctx context.Context, ch sshx.Channel, plan *model.OrderTargetPlan, s *model.OrderStep) (json.RawMessage, error) {
@@ -90,9 +104,11 @@ func (e *Engine) stepServiceStop(ctx context.Context, ch sshx.Channel, plan *mod
 			return mustJSON(map[string]string{"unit": unit, "was_active": "active", "is_active": "active"}),
 				fmt.Errorf("stop 后 is-active 仍 active——停旧未达成")
 		}
+		e.nightingaleCompanionDown(ctx, ch, s)
 		return mustJSON(map[string]any{"unit": unit, "was_active": "active", "is_active": "inactive",
 			"note": "旧版已停（is-active 复核非 active；sudo 白名单内 systemctl stop）"}), nil
 	}
+	e.nightingaleCompanionDown(ctx, ch, s)
 	return mustJSON(map[string]any{"unit": unit, "was_active": was, "is_active": was,
 		"note": "服务未在跑（is-active=" + was + "）——如实注记，不冒充执行了 stop；按停旧达成继续"}), nil
 }

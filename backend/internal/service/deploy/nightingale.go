@@ -168,10 +168,11 @@ func generateNightingaleGroupCompose(plan *model.OrderTargetPlan, pin model.Orde
 	if !ok {
 		return "", fmt.Errorf("组件 nightingale 未在计划解析结果中")
 	}
-	if comp.ImageRef == "" {
+	companion := plan.NightingaleGroup != nil && plan.NightingaleGroup.Companion
+	if !companion && comp.ImageRef == "" {
 		return "", fmt.Errorf("组件 nightingale 注册表无 image_ref（非镜像形态组件，docker 通道拒绝）")
 	}
-	if pin.ImageDigestOCI == "" {
+	if !companion && pin.ImageDigestOCI == "" {
 		return "", fmt.Errorf("组件 nightingale 所钉版本 %s 未锁定镜像摘要（image_digest_oci 空）——无锁定镜像不许部署", pin.Version)
 	}
 	for _, name := range []string{"mysql", "redis"} {
@@ -222,6 +223,9 @@ func generateNightingaleGroupCompose(plan *model.OrderTargetPlan, pin model.Orde
 	b.WriteString("      TZ: Asia/Shanghai\n")
 	fmt.Fprintf(&b, "    ports:\n      - \"127.0.0.1:%d:6379\"\n", n9eRedisPort)
 
+	if companion {
+		return b.String(), nil // systemd 伴生模式：compose 只含隐藏伴生 MySQL/Redis，n9e 本体走 unit
+	}
 	// nightingale（本体；镜像=计划钉定版本库摘要）
 	n9eRepo := comp.ImageRef
 	if ov := imageOverrides["nightingale"]; ov != "" {
@@ -257,7 +261,8 @@ func (e *Engine) stepImageFetchNightingaleGroup(ctx context.Context, ch sshx.Cha
 	plan *model.OrderTargetPlan, hr *model.HostRun, s *model.OrderStep) (json.RawMessage, error) {
 	pin := plan.Versions[s.ComponentKey]
 	comp := plan.Components[s.ComponentKey]
-	if comp.ImageRef == "" || pin.ImageDigestOCI == "" {
+	companion := plan.NightingaleGroup != nil && plan.NightingaleGroup.Companion
+	if !companion && (comp.ImageRef == "" || pin.ImageDigestOCI == "") {
 		return nil, fmt.Errorf("组件 nightingale 无锁定镜像摘要（image_digest_oci 空）——无锁定镜像不许部署")
 	}
 	type imageTarget struct {
@@ -266,9 +271,11 @@ func (e *Engine) stepImageFetchNightingaleGroup(ctx context.Context, ch sshx.Cha
 		oci  string
 	}
 	targets := []imageTarget{
-		{"nightingale", comp.ImageRef, pin.ImageDigestOCI},
 		{"mysql", nightingaleGroupImages["mysql"].Ref, nightingaleGroupImages["mysql"].DigestOCI},
 		{"redis", nightingaleGroupImages["redis"].Ref, nightingaleGroupImages["redis"].DigestOCI},
+	}
+	if !companion {
+		targets = append([]imageTarget{{"nightingale", comp.ImageRef, pin.ImageDigestOCI}}, targets...)
 	}
 	images := []map[string]any{}
 	for _, t := range targets {
@@ -443,7 +450,10 @@ func (e *Engine) stepServiceStartNightingaleGroup(ctx context.Context, ch sshx.C
 	if pr, perr := ch.Run(ctx, base+" ps", sshx.RunOpts{Timeout: 30 * time.Second}); perr == nil && pr.ExitCode == 0 {
 		psOut = strings.TrimSpace(pr.Stdout)
 	}
-	containers := []string{"mibui-nightingale", "mibui-nightingale-mysql", "mibui-nightingale-redis"}
+	containers := []string{"mibui-nightingale-mysql", "mibui-nightingale-redis"}
+	if plan.NightingaleGroup == nil || !plan.NightingaleGroup.Companion {
+		containers = append([]string{"mibui-nightingale"}, containers...)
+	}
 	running := []string{}
 	notRunning := []string{}
 	for _, c := range containers {
@@ -682,7 +692,7 @@ func (e *Engine) nightingaleGroupRollback(ctx context.Context, ch sshx.Channel, 
 	if ctx.Err() != nil {
 		return appendRollbackNote(prevDetail, map[string]any{"rollback": "skipped", "reason": "任务取消（用户取消：执行器真停）"})
 	}
-	if plan.NightingaleGroup.Mode == model.DeployModeSystemd {
+	if plan.NightingaleGroup.Mode == model.DeployModeSystemd && !plan.NightingaleGroup.Companion {
 		// systemd 二进制模式判败回滚：停 unit（外接 MySQL/Redis 不动——非平台伴生）。
 		rollback := map[string]any{"rollback": "attempted", "trigger": "install_step_failed", "mode": "systemd"}
 		if r, err := ch.Run(ctx, "/usr/bin/systemctl stop mibui-nightingale", sshx.RunOpts{Timeout: 60 * time.Second}); err == nil && r != nil && r.ExitCode == 0 {
@@ -692,6 +702,9 @@ func (e *Engine) nightingaleGroupRollback(ctx context.Context, ch sshx.Channel, 
 		}
 		rollback["note"] = "夜莺 systemd 模式安装判败回滚：unit 已停；外接 MySQL/Redis 为用户已有服务不动"
 		return appendRollbackNote(prevDetail, rollback)
+	}
+	if plan.NightingaleGroup.Companion {
+		_, _ = ch.Run(ctx, "/usr/bin/systemctl stop mibui-nightingale", sshx.RunOpts{Timeout: 60 * time.Second})
 	}
 	rollback := map[string]any{"rollback": "attempted", "trigger": "install_step_failed", "actions": []any{}}
 	actions := func(m map[string]any) {

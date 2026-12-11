@@ -75,6 +75,7 @@ export const zh = {
   'dw.host.reasonUnknown': '未检测，建议先检测',
   'dw.host.installLink': '去主机页安装',
   // 第 4 步
+  'dw.n9e.companion': '含 MySQL / Redis 伴生关联部署（隐藏伴生，随夜莺一单落地；取消勾选改外接已有库）',
   'dw.step4.hostsBlockHint': '{r}——docker 模式对该主机组合置灰；可「检测」刷新 · 实测回写，或直接在本页装 Docker · 不必跳主机页。',
   'dw.docker.unprobed': '未探测',
   'dw.docker.absent': 'docker 未安装',
@@ -593,6 +594,7 @@ export const en: Record<keyof typeof zh, string> = {
   'dw.host.reasonAbsent': 'Docker not installed; install it or use systemd',
   'dw.host.reasonUnknown': 'Not detected; run a detect first',
   'dw.host.installLink': 'Install from Hosts page',
+  'dw.n9e.companion': 'Include MySQL / Redis companion deployment (hidden companions, one order with Nightingale; uncheck for external DB)',
   'dw.step4.hostsBlockHint': '{r} — docker mode is disabled for this host set; refresh with "Detect" (results are written back), or install Docker right here (no need to leave the wizard).',
   'dw.docker.unprobed': 'Not probed',
   'dw.docker.absent': 'Docker not installed',
