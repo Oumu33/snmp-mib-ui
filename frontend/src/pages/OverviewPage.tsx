@@ -88,6 +88,16 @@ function SegBar({ segments, onPick }: { segments: OvSegment[] | null; onPick?: (
               );
             })}
       </div>
+      {total > 0 && (
+        <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground">
+          {segments.filter((x) => x.count > 0).map((x) => (
+            <span key={x.key} className="inline-flex items-center gap-1">
+              <span className="size-2 rounded-full" style={{ background: toneVar(x.tone) }} />
+              {x.label} {x.count}/{total}
+            </span>
+          ))}
+        </div>
+      )}
       {total === 0 && <div className="text-xs text-[var(--state-unknown-text)]">{t('ov.noObjects')}</div>}
     </div>
   );
@@ -148,6 +158,13 @@ export default function OverviewPage() {
   const orders = ov ? blockValue(ov.recent_orders, (d) => d.items) : null;
   const anomalies = ov ? blockValue(ov.recent_anomalies, (d) => d.items) : null;
   const errorCount = anomalies ? anomalies.filter((a) => a.severity === 'error').length : null;
+  const dedupAnomalies = anomalies
+    ? Object.values(anomalies.reduce<Record<string, { a: (typeof anomalies)[number]; n: number }>>((acc, a) => {
+        const k = `${a.title}|${a.origin ?? ''}`;
+        if (acc[k]) acc[k].n += 1; else acc[k] = { a, n: 1 };
+        return acc;
+      }, {}))
+    : null;
   const hostSep = lang === 'en' ? ', ' : '、';
 
   return (
@@ -214,16 +231,9 @@ export default function OverviewPage() {
               icon={Unplug}
               label={t('ov.stat.agentsOffline')}
               value={<Num n={agents?.offline ?? null} />}
-              sub={agents ? t('ov.hostsUnit', { n: agents.total }) : undefined}
+              sub={agents ? `在线 ${agents.online} / 共 ${agents.total}` : undefined}
               dot={agents && agents.offline > 0 ? 'var(--state-down)' : undefined}
               onClick={() => navigate('/hosts?agent_status=offline')}
-            />
-            <StatCard
-              icon={Server}
-              label={t('ov.stat.agentsOnline')}
-              value={<Num n={agents?.online ?? null} />}
-              sub={agents ? t('ov.hostsUnit', { n: agents.total }) : undefined}
-              onClick={() => navigate('/hosts?agent_status=online')}
             />
             <StatCard
               icon={Bell}
@@ -350,7 +360,7 @@ export default function OverviewPage() {
                 <div className="py-6 text-center text-xs text-muted-foreground">{t('ov.empty.anomalies')}</div>
               ) : (
                 <ul className="divide-y divide-border">
-                  {anomalies.map((a) => {
+                  {dedupAnomalies!.map(({ a, n }) => {
                     const links = anomalyLinks(a);
                     const tone = severityTone(a.severity);
                     return (
@@ -360,7 +370,7 @@ export default function OverviewPage() {
                         </Badge>
                         <div className="min-w-0 flex-1">
                           <Link to={links.primary} className="block truncate text-[13px] text-foreground hover:text-[var(--accent-text)] hover:underline" title={a.title}>
-                            {a.title}
+                            {a.title}{n > 1 ? ` ×${n}` : ''}
                           </Link>
                           <div className="flex flex-wrap items-center gap-x-2 text-[11px] text-muted-foreground">
                             <span>{a.source === 'task' ? t('ov.src.task') : t('ov.src.event')}{a.origin ? ` · ${a.origin}` : ''}</span>

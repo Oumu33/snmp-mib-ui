@@ -661,11 +661,42 @@ func (e *Engine) stepDispatchEffect(ctx context.Context, ch sshx.Channel, plan *
 		return e.effectRestart(ctx, ch, sl.UnitName)
 	case "reload":
 		if sl.ContainerName != "" {
-			return nil, fmt.Errorf("生效矩阵 reload 未适配 docker 通道实例（容器 %s）——显形失败不冒充校验通过", sl.ContainerName)
+			return e.effectReloadDocker(ctx, ch, plan, sl)
 		}
 		return e.effectReload(ctx, ch, plan, sl)
 	}
 	return nil, fmt.Errorf("生效矩阵模式 %s 无执行动作（建单时点快照 %s/%s）", plan.Effect.EffectMode, plan.Effect.EffectAction, plan.Effect.EffectMode)
+}
+
+// effectReloadDocker docker 通道 reload：docker kill --signal=HUP 容器主进程
+// （vmagent 等支持 SIGHUP 热重载抓取配置）+ 落定窗 Running 稳定复核。
+func (e *Engine) effectReloadDocker(ctx context.Context, ch sshx.Channel, plan *model.DispatchTargetPlan, sl *model.DispatchSlice) (json.RawMessage, error) {
+	r, err := ch.Run(ctx, "/usr/bin/docker kill --signal=HUP "+sl.ContainerName, sshx.RunOpts{Timeout: 30 * time.Second})
+	if err != nil {
+		return nil, fmt.Errorf("容器 SIGHUP 执行失败: %w", err)
+	}
+	if r == nil || r.ExitCode != 0 {
+		code := -1
+		stderr := ""
+		if r != nil {
+			code = r.ExitCode
+			stderr = firstLineOf(r.Stderr)
+		}
+		return mustJSON(map[string]string{"container": sl.ContainerName, "hup_exit": fmt.Sprint(code)}),
+			fmt.Errorf("docker kill --signal=HUP 非零退出 %d: %s", code, stderr)
+	}
+	ok, firstRC, lastRC, lastRunning, reads, serr := settleContainerStable(ctx, ch, sl.ContainerName, settleWindow, settleStableGap, settlePollInterval)
+	if serr != nil {
+		return nil, serr
+	}
+	if !ok {
+		return mustJSON(map[string]string{"container": sl.ContainerName, "state_running": fmt.Sprint(lastRunning),
+				"restart_count_first": fmt.Sprint(firstRC), "restart_count_last": fmt.Sprint(lastRC)}),
+			fmt.Errorf("容器 SIGHUP 后未稳定运行（Running=%v RestartCount %d→%d）", lastRunning, firstRC, lastRC)
+	}
+	return mustJSON(map[string]string{"container": sl.ContainerName, "state_running": "true",
+		"restart_count": fmt.Sprint(lastRC), "settle_reads": fmt.Sprint(reads),
+		"signal": "SIGHUP", "note": "生效矩阵 reload 执行成功（docker 通道）：docker kill --signal=HUP + 落定窗 Running 稳定"}), nil
 }
 
 // effectRestartDocker docker 通道实例容器重启生效：docker restart（stopped 容器

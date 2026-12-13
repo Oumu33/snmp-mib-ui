@@ -49,20 +49,22 @@ func TestClassifyNature(t *testing.T) {
 	}
 }
 
-// 阈值口径：CPU>80%、内存>85%、温度>60°C、存储>85%。
+// 阈值口径（黄/红两档）：CPU 70/85、内存 75/90、温度 50/65°C、存储 75/90、接口利用率 70/90、光功率 -12/-8dBm。
 func TestThresholds(t *testing.T) {
 	cases := []struct {
 		m    MetricInfo
-		want float64
+		want [2]float64
 	}{
-		{MetricInfo{Name: "cpuUsagePercent", MIBUnit: "percent"}, 80},
-		{MetricInfo{Name: "memUsagePercent", MIBUnit: "percent"}, 85},
-		{MetricInfo{Name: "diskUsagePercent", MIBUnit: "percent"}, 85},
-		{MetricInfo{Name: "chassisTemperature", MIBUnit: "celsius"}, 60},
+		{MetricInfo{Name: "cpuUsagePercent", MIBUnit: "percent"}, [2]float64{70, 85}},
+		{MetricInfo{Name: "memUsagePercent", MIBUnit: "percent"}, [2]float64{75, 90}},
+		{MetricInfo{Name: "diskUsagePercent", MIBUnit: "percent"}, [2]float64{75, 90}},
+		{MetricInfo{Name: "chassisTemperature", MIBUnit: "celsius"}, [2]float64{50, 65}},
+		{MetricInfo{Name: "ifUtilizationPercent", MIBUnit: "percent"}, [2]float64{70, 90}},
+		{MetricInfo{Name: "opticalRxPower", MIBUnit: "dBm"}, [2]float64{-12, -8}},
 	}
 	for _, c := range cases {
 		ts := Classify(c.m).Thresholds
-		if len(ts) != 1 || ts[0].Value != c.want {
+		if len(ts) != 2 || ts[0].Value != c.want[0] || ts[1].Value != c.want[1] {
 			t.Errorf("%s 阈值应 %v，实得 %+v", c.m.Name, c.want, ts)
 		}
 	}

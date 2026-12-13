@@ -1100,13 +1100,15 @@ func (s *Server) handleDispatchPanelBuild(c *gin.Context) {
 			ExtraExpr: p.ExtraExpr, ExtraLegend: p.ExtraLegend,
 		})
 	}
-	dash := panelgen.BuildDashboard(b.Name, b.UID, req.GrafanaDatasourceUID, panelgen.SchemaForVersion(version), specs)
 	templated := false
 	for _, p := range def.Panels {
 		if p.Template {
 			templated = true
 		}
 	}
+	// 默认窗分档：单机模板短窗 15m、总览长窗 3h。
+	panelgen.SetDashboardWindow(templated)
+	dash := panelgen.BuildDashboard(b.Name, b.UID, req.GrafanaDatasourceUID, panelgen.SchemaForVersion(version), specs)
 	if templated {
 		// 单机页模板：设备变量（值=device_name 标签全集），面板靠 $device 切换设备。
 		// 纯 gNMI 构建的变量取 source 标签（采集目标地址集），查询锚点换 gNMI 指标。
@@ -1123,7 +1125,10 @@ func (s *Server) handleDispatchPanelBuild(c *gin.Context) {
 		if hasGNMI && !hasSNMP {
 			varQuery = "label_values(roce_state_buffer_ingress_utilization, source)"
 		}
-		vars := []panelgen.TemplateVar{{Name: "device", Label: "设备", Query: varQuery}}
+		vars := panelgen.DefaultVarChain()
+		if hasGNMI && !hasSNMP {
+			vars = []panelgen.TemplateVar{{Name: "device", Label: "设备", Query: varQuery}}
+		}
 		//  #3 变量链：任一面板查询带 $index → 追加对象变量，与设备
 		// 变量成链（对象集查询嵌 $device，逐级联动）；锚点指标取首个带
 		// $index 面板的符号（实体面指标），索引标签 entPhysicalName。

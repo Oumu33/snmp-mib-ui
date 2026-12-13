@@ -445,6 +445,15 @@ func NewRouter(s *Server) *gin.Engine {
 	r.GET("/api/oid-tree/children", s.handleOIDTreeChildren)
 	r.POST("/api/mib-packages/import", s.handleImportMibZip)
 	// ===== MIB 面板包（H4）：OID→PromQL 映射表 / 真数据预览 / Grafana 下发 =====
+	// ===== MIB/OID 深挖五项（2026-12-11）：覆盖显形/索引解析/漂移diff/代价预估/trap读侧 =====
+	r.GET("/api/mib/semantic-coverage", s.handleMibSemanticCoverage)
+	r.POST("/api/mib/resolve-index", s.handleMibResolveIndex)
+	r.POST("/api/mib/drift-diff", s.handleMibDriftDiff)
+	r.POST("/api/mib/selection-cost", s.handleMibSelectionCost)
+	r.GET("/api/mib/traps", s.handleMibTraps)
+	r.POST("/api/mib/identify-vendor", s.handleMibIdentifyVendor)
+	r.POST("/api/mib/compile-check", s.handleMibCompileCheck)
+	r.POST("/api/mib/baseline-compare", s.handleMibBaselineCompare)
 	r.GET("/api/mib/panel-mappings", s.handleListPanelMappings)
 	r.POST("/api/mib/panels/preview", s.handlePreviewPanels)
 	r.POST("/api/mib/panels/dispatch", s.handleDispatchPanels)

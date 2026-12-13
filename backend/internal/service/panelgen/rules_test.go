@@ -137,7 +137,7 @@ func TestBuildDashboardFinishing(t *testing.T) {
 		t.Errorf("panel0 grid = %v", gp)
 	}
 	fc := p0["fieldConfig"].(map[string]any)["defaults"].(map[string]any)
-	if fc["unit"] != "percent" || fc["noValue"] != "N/A" {
+	if fc["unit"] != "percent" || fc["noValue"] != "没采到" {
 		t.Errorf("panel0 fieldConfig = %v", fc)
 	}
 	if _, ok := fc["thresholds"]; !ok {

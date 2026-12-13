@@ -193,6 +193,7 @@ function mergePanels(prev: ComposedPanel[], fresh: ComposedPanel[], replace: Set
 export function PanelBuilderPage() {
   const { t, lang, pick } = useI18n();
   const [builds, setBuilds] = useState<PanelBuild[]>([]);
+  const [buildFilter, setBuildFilter] = useState('');
   const [datasources, setDatasources] = useState<Datasource[]>([]);
   const [devices, setDevices] = useState<PanelBuilderObject[]>([]);
   const [instances, setInstances] = useState<PanelBuilderObject[]>([]);
@@ -443,12 +444,13 @@ export function PanelBuilderPage() {
             <span className="text-sm font-medium">{t('pb.builds')}</span>
             <Button size="sm" variant="outline" onClick={newBuild}><Plus className="mr-1 size-3.5" />{t('pb.new')}</Button>
           </div>
-          <div className="space-y-1">
-            {builds.map((b) => (
+          <Input value={buildFilter} onChange={(e) => setBuildFilter(e.target.value)} placeholder="搜索构建…" className="mb-2 h-8 text-[12px]" />
+          <div className="max-h-[520px] space-y-1 overflow-auto">
+            {builds.filter((b) => !buildFilter || b.name.toLowerCase().includes(buildFilter.toLowerCase())).map((b) => (
               <div key={b.id} className={`flex items-center justify-between rounded px-2 py-1.5 text-sm ${buildId === b.id ? 'bg-[var(--accent-soft)]' : ''}`}>
                 <button className="min-w-0 flex-1 text-left" onClick={() => openBuild(b)}>
-                  <div className="truncate">{b.name}</div>
-                  <div className="text-[11px] text-muted-foreground">{b.uid}{b.last_dispatched_at ? ` · ${t('pb.dispatched')}` : ''}</div>
+                  <div className="truncate">{b.name}{/验收|实测|test|verify|rerun/i.test(b.name) ? ' ·测试' : ''}</div>
+                  <div className="text-[11px] text-muted-foreground">{b.uid} · {b.last_dispatched_at ? t('pb.dispatched') : '未下发'} · 点击编辑</div>
                 </button>
                 <button aria-label={t('pb.deleteBuild')} onClick={() => removeBuild(b)}><Trash2 className="size-3.5 text-muted-foreground" /></button>
               </div>

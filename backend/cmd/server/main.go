@@ -36,6 +36,7 @@ import (
 	"mibui-fusion/backend/internal/service/miblib"
 	"mibui-fusion/backend/internal/service/mibsvc"
 	"mibui-fusion/backend/internal/service/reconcile"
+	"mibui-fusion/backend/internal/service/traprx"
 	"mibui-fusion/backend/internal/service/upstream"
 	"mibui-fusion/backend/internal/service/versionwatch"
 	"mibui-fusion/backend/internal/sshx"
@@ -408,6 +409,13 @@ func main() {
 	defer autoVerdictCancel()
 	srv.StartClusterAutoVerdictWorker(autoVerdictCtx)
 	srv.StartClusterUpgradeWorker(autoVerdictCtx)
+	// MIB/OID 深挖⑤：SNMP Trap 接收（UDP 默认1162，MIBUI_TRAP_PORT 覆盖/0关闭；
+	// 失败只记日志不拖死主服务）。
+	trapRx, trapErr := traprx.Start(db, traprx.PortFromEnv())
+	if trapErr != nil {
+		log.Printf("[traprx] trap 接收启动失败（主服务不受影响）: %v", trapErr)
+	}
+	defer trapRx.Close()
 	httpSrv := &http.Server{
 		Addr:    cfg.Server.Addr,
 		Handler: engine,

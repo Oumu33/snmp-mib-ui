@@ -227,7 +227,10 @@ var registry = map[string]registryMeta{
 		ProbeType: "http_endpoint", ProbeEndpoint: "/ready",
 		ProbeNote:  "待核实",
 		EffectMode: "pending_verify", EffectNote: "按重启处理至回填",
-		PortsNote:   "9080（自身状态，待核实）",
+		PortsNote: "9080（HTTP 状态/探活口，平台模板 http_listen_port 定版）",
+		StaticPorts: []portEntry{
+			{Port: 9080, Protocol: "http", Exposure: "平台模板定版（promtail.yml server.http_listen_port=9080；源仓库 compose 无端口实物）", Note: "HTTP 状态端点，GET /ready 探活"},
+		},
 		DependsNote: "写入目标悬空风险登记中（SPEC 10.1.4），关闭前部署单须带警告级提示",
 	},
 	"grafana": {

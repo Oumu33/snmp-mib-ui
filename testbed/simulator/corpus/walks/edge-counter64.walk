@@ -1,0 +1,31 @@
+# mibui-corpus-format: mibui-walk-v1
+# corpus_id: edge-counter64
+# vendor_semantic: synthetic
+# device_model: synthetic edge-case fixture (not a real device)
+# firmware: n/a (synthetic fixture)
+# captured_at: 2026-10-30
+# capture_tool: hand-written fixture, sanitized via sanitize tool (ruleset r1)
+# provenance: synthetic-edge-case
+# sanitized: true
+# sanitization_at: 2026-10-30
+# sanitization_set: r1
+# scrub_set_sha256: caf59b95a2f3c4769d3e4025e4074cf70df5b03c305db463ab982d9b68e8b648
+# notes: 边界用例:Counter64 max/0/2^63/2^64-2、Counter32 max、Gauge32 max、Timeticks max——供 64 位计数器逐字节回放回归(round12 验收 2)
+
+.1.3.6.1.2.1.1.1.0 = STRING: "sanitized-1"
+.1.3.6.1.2.1.1.2.0 = OID: .1.3.6.1.4.1.8072.3.2.10
+.1.3.6.1.2.1.1.3.0 = Timeticks: (4294967295) 497 days, 2:27:52.95
+.1.3.6.1.2.1.2.1.0 = INTEGER: 1
+.1.3.6.1.2.1.2.2.1.1.1 = INTEGER: 1
+.1.3.6.1.2.1.2.2.1.3.1 = INTEGER: 6
+.1.3.6.1.2.1.2.2.1.7.1 = INTEGER: 1
+.1.3.6.1.2.1.2.2.1.8.1 = INTEGER: 1
+.1.3.6.1.2.1.2.2.1.10.1 = Counter32: 4294967295
+.1.3.6.1.2.1.2.2.1.13.1 = Counter32: 0
+.1.3.6.1.2.1.2.2.1.14.1 = Counter32: 2147483647
+.1.3.6.1.2.1.31.1.1.1.1.1 = STRING: "edge0"
+.1.3.6.1.2.1.31.1.1.1.6.1 = Counter64: 18446744073709551615
+.1.3.6.1.2.1.31.1.1.1.7.1 = Counter64: 0
+.1.3.6.1.2.1.31.1.1.1.10.1 = Counter64: 9223372036854775807
+.1.3.6.1.2.1.31.1.1.1.11.1 = Counter64: 18446744073709551614
+.1.3.6.1.2.1.31.1.1.1.15.1 = Gauge32: 4294967295

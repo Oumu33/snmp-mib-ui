@@ -1,0 +1,17 @@
+# me4 ——  ME4 品牌包靶机（一台 ME4 双控，与 demo6 群分文件互不干扰）
+#
+# 用法：
+#   go run ./cmd/simagent -profiles corpus/profiles/me4.yaml -list   # 清单
+#   go run ./cmd/simagent -profiles corpus/profiles/me4.yaml        # 拉起
+#   go run ./cmd/runner  -profiles corpus/profiles/me4.yaml         # 对靶跑采集轮
+#
+# 口径注记：语料为合成靶数据（genme4corpus 产出；非真机 walk），OID 形态=FCMGMT-MIB
+# 标准结构推定/待原文校验（官方 me4-A03.zip 原文投喂后逐 OID 复核）；红线三：模拟器证据≠真机证据。
+description: "ME4 单靶：双控 connUnit×2 ＋ FC 口×8 ＋ 传感器×8（合成语料，与 mibsem ME4 编目逐条对齐）"
+defaults:
+  community: sim-ro
+devices:
+  - name: sim-me4-dual-ctrl
+    corpus: ../walks/me4-dual-ctrl-fcmgmt.walk
+    port: 10167
+    community: sim-ro-07

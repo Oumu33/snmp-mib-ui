@@ -32,10 +32,29 @@ func ApplyTemplating(dash map[string]any, dsUID string, vars []TemplateVar) {
 			"sort":         1,
 			"multi":        v.Multi,
 			"includeAll":   v.IncludeAll,
-			"current":      map[string]any{},
+			"current":      currentFor(v),
 			"hide":         0,
 			"skipUrlSync":  false,
 		})
 	}
 	dash["templating"] = map[string]any{"list": list}
+}
+
+func currentFor(v TemplateVar) map[string]any {
+	if v.IncludeAll {
+		return map[string]any{"selected": true, "text": []string{"All"}, "value": []string{"$__all"}}
+	}
+	return map[string]any{}
+}
+
+// DefaultVarChain 基准五级变量链：区域→角色→品牌→设备→接口，逐级联动、
+// 默认 All 不收窄（标签缺失时变量为空集但 All 通配不拦数据）。
+func DefaultVarChain() []TemplateVar {
+	return []TemplateVar{
+		{Name: "region", Label: "区域", Query: "label_values(up, region)", Multi: true, IncludeAll: true},
+		{Name: "role", Label: "角色", Query: `label_values(up{region=~"$region"}, role)`, Multi: true, IncludeAll: true},
+		{Name: "brand", Label: "品牌", Query: `label_values(up{region=~"$region",role=~"$role"}, brand)`, Multi: true, IncludeAll: true},
+		{Name: "device", Label: "设备", Query: `label_values(ifHCInOctets{brand=~"$brand"}, device_name)`},
+		{Name: "index", Label: "接口", Query: `label_values(ifHCInOctets{device_name="$device"}, ifName)`, Multi: true, IncludeAll: true},
+	}
 }

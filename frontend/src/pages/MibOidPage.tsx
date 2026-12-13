@@ -2,6 +2,7 @@
 // 数据只来自真 API；失败包如实呈现逐条编译明细（文件/行/缺哪个 IMPORTS/哪个 TC），失败包对树不可见；
 // 树面黑名单标记=后端预言机投影；「实测」走设备档案凭据（禁手填），黑名单 OID 后端拦截。
 import { InfoTip } from '../components/InfoTip';
+import MibDeepPanel from '../components/MibDeepPanel';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { RefreshCw, Upload } from 'lucide-react';
@@ -295,6 +296,8 @@ export default function MibOidPage({ role }: { role: string | null }) {
           <AlertDescription>{notice}</AlertDescription>
         </Alert>
       )}
+
+      <MibDeepPanel />
 
       <Card className="mb-4 gap-3 py-4">
         <CardHeader className="flex-row items-center justify-between">

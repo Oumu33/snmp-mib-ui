@@ -1,0 +1,39 @@
+# demo6 —— 模拟设备群示例（simagent 与 runner 共用同一份定义）
+#
+# 用法：
+#   go run ./cmd/simagent -profiles corpus/profiles/demo6.yaml        # 拉起全部 6 台
+#   go run ./cmd/runner  -profiles corpus/profiles/demo6.yaml        # 对 6 台跑采集轮
+#
+# 口径注记：设备形状（if_clone）是把语料接口表克隆到 N 行的形状装置（计数器值原样克隆），
+# 用于规模/形状多样性验证；厂商实现语义仍为语料本身的语义（net-snmp），不冒充其他厂商。
+description: "demo 设备群：2 台本机基线原样 + 3 台交换机形状(48/24/96 口) + 1 台边界用例"
+defaults:
+  community: sim-ro
+devices:
+  - name: sim-linux-01
+    corpus: ../walks/linux-host-net-snmp.walk
+    port: 10161
+    community: sim-ro-01
+  - name: sim-linux-02
+    corpus: ../walks/linux-host-net-snmp.walk
+    port: 10162
+    community: sim-ro-02
+  - name: sim-access-sw-48p
+    corpus: ../walks/linux-host-net-snmp.walk
+    if_clone: 48
+    port: 10163
+    community: sim-ro-03
+  - name: sim-agg-sw-24p
+    corpus: ../walks/linux-host-net-snmp.walk
+    if_clone: 24
+    port: 10164
+    community: sim-ro-04
+  - name: sim-core-sw-96p
+    corpus: ../walks/linux-host-net-snmp.walk
+    if_clone: 96
+    port: 10165
+    community: sim-ro-05
+  - name: sim-edge-counter64
+    corpus: ../walks/edge-counter64.walk
+    port: 10166
+    community: sim-ro-06

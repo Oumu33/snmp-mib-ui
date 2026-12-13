@@ -1809,8 +1809,12 @@ components:
         note: 源仓库 compose 引用为浮动 tag，不构成版本锁定；正式部署前必须锁 digest（SPEC 10.1.0），浮动 tag 不入版本库
       compose_services:
         - promtail
-      ports: []
-      ports_note: 9080（自身状态，待核实）
+      ports:
+        - port: 9080
+          protocol: http
+          exposure: 平台模板定版（promtail.yml server.http_listen_port=9080；源仓库 compose 无端口实物）
+          note: HTTP 状态端点，GET /ready 探活
+      ports_note: 9080（HTTP 状态/探活口，平台模板 http_listen_port 定版）
       depends_on:
         - loki
       depends_note: 写入目标悬空风险登记中（SPEC 10.1.4），关闭前部署单须带警告级提示

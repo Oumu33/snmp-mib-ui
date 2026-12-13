@@ -97,6 +97,18 @@ func grafanaUnit(u string) string {
 	}
 }
 
+// dashboardWindow 默认时间窗分档（用户裁定）：总览 3h 长窗、单机下钻 15m 短窗。
+var dashboardWindow = "now-3h"
+
+// SetDashboardWindow 下发前按看板形态设定默认窗（single=true 单机短窗）。
+func SetDashboardWindow(single bool) {
+	if single {
+		dashboardWindow = "now-15m"
+	} else {
+		dashboardWindow = "now-3h"
+	}
+}
+
 // BuildDashboard 生成 Dashboard JSON（map 形态，交由调用方序列化）。
 // 布局：每行两张图（12/24 列），状态表整行宽。
 // groupOf 自动配图面板的版式分组（规格表一节分组行）。
@@ -340,7 +352,7 @@ func BuildDashboard(title, uid, dsUID string, schemaVersion int, panels []*Panel
 		"uid":           uid,
 		"schemaVersion": schemaVersion,
 		"version":       1,
-		"time":          map[string]any{"from": "now-6h", "to": "now"},
+		"time":          map[string]any{"from": dashboardWindow, "to": "now"},
 		"refresh":       "30s",
 		"panels":        out,
 	}
@@ -495,7 +507,7 @@ func fieldConfigFor(p *PanelSpec) map[string]any {
 	def := map[string]any{"unit": grafanaUnit(p.Unit)}
 	if p.Decimals != nil {
 		def["decimals"] = *p.Decimals
-		def["noValue"] = "N/A"
+		def["noValue"] = "没采到" // 无数据三分：没采到(noValue)/为0(真0照显)/离线(up与状态面板红)
 	}
 	if len(p.Thresholds) > 0 {
 		steps := make([]any, 0, len(p.Thresholds))
@@ -511,7 +523,16 @@ func fieldConfigFor(p *PanelSpec) map[string]any {
 	}
 	if p.Kind == KindTrend || p.Kind == KindGaugeSeries || p.Kind == KindRateBps ||
 		p.Kind == KindCounterRate || p.Kind == KindRatioPct || p.Kind == KindRatioSumPct || p.Kind == KindDiffRatioPct || p.Kind == KindDecimalPair {
-		def["custom"] = map[string]any{"fillOpacity": 10, "lineWidth": 1}
+		def["custom"] = map[string]any{"fillOpacity": 10, "lineWidth": 1,
+			"axisLabel": "", "spanNulls": false}
+		def["noValue"] = "没采到"
+		// 轴固定：百分比 0-100、速率/计数差分 min=0，防自动缩放夸大波动。
+		if p.Unit == "percent" || p.Kind == KindRatioPct || p.Kind == KindRatioSumPct || p.Kind == KindDiffRatioPct {
+			def["min"] = 0
+			def["max"] = 100
+		} else if p.Kind == KindRateBps || p.Kind == KindCounterRate {
+			def["min"] = 0
+		}
 	}
 	fc := map[string]any{
 		"defaults":  def,

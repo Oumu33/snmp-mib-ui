@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>SNMP 监控融合平台 · 控制台原型</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#0E1116;--panel:#151A21;--panel2:#1B212A;--border:#262E39;--text:#E6EAF0;--muted:#8A94A3;--accent:#3B82F6;--accent2:rgba(59,130,246,.15);--demo:#D08A2E;
+--ok:#22C55E;--warn:#EAB308;--down:#EF4444;--unk:#6B7280;--mono:"JetBrains Mono",Consolas,monospace}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:13px/1.5 "PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif}
+a{color:#7FB0FF;text-decoration:none;cursor:pointer}a:hover{text-decoration:underline}
+.app{display:flex;height:100%}
+aside{width:216px;flex:none;background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column}
+.brand{height:48px;display:flex;align-items:center;gap:8px;padding:0 14px;border-bottom:1px solid var(--border);font-weight:600}
+.logo{width:24px;height:24px;border-radius:5px;background:var(--accent2);border:1px solid var(--accent);display:grid;place-items:center;color:#7FB0FF;font-size:12px}
+nav{flex:1;overflow:auto;padding:10px 8px}
+.grp{font-size:11px;color:var(--muted);padding:10px 8px 4px;letter-spacing:.08em}
+.nv{display:flex;align-items:center;gap:8px;height:30px;padding:0 10px;border-radius:4px;color:var(--muted);cursor:pointer;border:1px solid transparent}
+.nv:hover{background:var(--panel2);color:var(--text)}.nv.on{background:var(--accent2);border-color:rgba(59,130,246,.4);color:var(--text);font-weight:500}
+.nv .cnt{margin-left:auto;font-size:11px;font-family:var(--mono);padding:0 5px;border-radius:8px;background:var(--panel2)}
+.sidefoot{border-top:1px solid var(--border);padding:8px 14px;font-size:11px;color:var(--muted)}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+header{height:48px;flex:none;display:flex;align-items:center;gap:12px;padding:0 16px;border-bottom:1px solid var(--border);background:var(--panel)}
+header h1{font-size:15px;margin:0;font-weight:600}.crumb{color:var(--muted);font-size:12px}
+.sp{flex:1}
+.hcap{display:flex;gap:8px;align-items:center;border:1px solid var(--border);border-radius:14px;padding:2px 10px;font-size:12px;font-family:var(--mono)}
+.search{width:340px;height:30px;background:var(--bg);border:1px solid var(--border);border-radius:4px;color:var(--text);padding:0 10px}
+.user{display:flex;align-items:center;gap:6px;cursor:pointer;position:relative;padding:4px 6px;border-radius:4px}.user:hover{background:var(--panel2)}
+.av{width:24px;height:24px;border-radius:4px;background:var(--accent2);border:1px solid var(--accent);display:grid;place-items:center;font-weight:600;color:#7FB0FF}
+.menu{position:absolute;right:0;top:36px;background:var(--panel2);border:1px solid var(--border);border-radius:6px;width:200px;z-index:50;display:none;padding:6px 0}
+.menu.show{display:block}.menu div{padding:6px 12px}.menu .mi{cursor:pointer}.menu .mi:hover{background:var(--panel)}
+.content{flex:1;overflow:auto;padding:14px 16px 24px}
+.ph{display:flex;align-items:flex-start;gap:12px;margin-bottom:10px}.ph h2{margin:0;font-size:16px}.ph .desc{color:var(--muted);font-size:12px;margin-top:2px;max-width:1100px}
+.ph .acts{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.btn{height:28px;padding:0 12px;border-radius:4px;border:1px solid var(--border);background:var(--panel2);color:var(--text);cursor:pointer;font:inherit;font-size:12.5px;white-space:nowrap}
+.btn:hover{border-color:#3a4554}.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}.btn.sm{height:22px;padding:0 8px;font-size:12px}
+.btn.danger{color:#F59999;border-color:#5a2e2e;background:transparent}
+.btn[disabled]{opacity:.4;cursor:not-allowed}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-bottom:10px}
+.stat{background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:8px 12px;cursor:pointer}.stat:hover{border-color:#3a4554}
+.stat .l{font-size:11.5px;color:var(--muted)}.stat .v{font:600 22px var(--mono)}.stat .n{font-size:11px;color:var(--muted)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:8px 10px;margin-bottom:10px}
+.fld{display:flex;flex-direction:column;gap:2px;font-size:11.5px;color:var(--muted)}
+input,select,textarea{background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:4px;height:28px;padding:0 8px;font:inherit;font-size:12.5px}
+textarea{height:auto;padding:6px 8px;font-family:var(--mono)}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:6px;margin-bottom:10px}
+.card>.hd{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--border);font-weight:600}
+.card>.hd .r{margin-left:auto;display:flex;gap:6px;font-weight:400}.card>.bd{padding:10px 12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{position:sticky;top:0;background:var(--panel2);color:var(--muted);font-weight:500;text-align:left;padding:0 8px;height:28px;border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:0 8px;height:28px;border-bottom:1px solid var(--border);white-space:nowrap}
+tr.cl:hover td{background:var(--panel2);cursor:pointer}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}.mut{color:var(--muted)}
+.b{display:inline-flex;align-items:center;gap:4px;padding:0 7px;height:20px;border-radius:3px;font-size:11.5px;border:1px solid}
+.b i{font-style:normal;font-size:10px}
+.b.ok{color:var(--ok);background:rgba(34,197,94,.12);border-color:rgba(34,197,94,.35)}
+.b.warn{color:var(--warn);background:rgba(234,179,8,.12);border-color:rgba(234,179,8,.35)}
+.b.down{color:var(--down);background:rgba(239,68,68,.12);border-color:rgba(239,68,68,.35)}
+.b.unk{color:#A3AAB5;background:rgba(107,114,128,.14);border-color:rgba(107,114,128,.45);border-style:dashed}
+.b.run{color:#7FB0FF;background:var(--accent2);border-color:rgba(59,130,246,.4)}
+.b.tag{color:var(--muted);background:transparent;border-color:var(--border)}
+.demo{display:inline-flex;align-items:center;height:18px;padding:0 6px;border:1px solid var(--demo);color:var(--demo);border-radius:3px;font-size:11px}
+.gap{border:1px dashed #4a5361;border-radius:6px;padding:8px 12px;color:var(--muted);font-size:12px;margin:8px 0;background:rgba(107,114,128,.06)}
+.gap b{color:#A3AAB5}
+.note{color:var(--muted);font-size:12px;margin:6px 0}
+.ro{font-size:11.5px;color:#A3AAB5}
+.steps{display:flex;gap:0;margin-bottom:10px;background:var(--panel);border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.step{flex:1;padding:8px 12px;border-right:1px solid var(--border);cursor:pointer;color:var(--muted)}
+.step:last-child{border-right:0}.step .k{font:600 11px var(--mono)}.step.on{background:var(--accent2);color:var(--text)}.step.done{color:var(--ok)}.step.block{color:var(--down)}
+.foot{position:sticky;bottom:-24px;background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:8px 12px;display:flex;gap:8px;align-items:center}
+.drawer{position:fixed;right:0;top:0;bottom:0;width:480px;background:var(--panel);border-left:1px solid var(--border);z-index:40;transform:translateX(100%);transition:.18s;display:flex;flex-direction:column}
+.drawer.show{transform:none;box-shadow:-10px 0 30px rgba(0,0,0,.4)}.drawer .hd{padding:10px 14px;border-bottom:1px solid var(--border);display:flex;font-weight:600}.drawer .bd{padding:12px 14px;overflow:auto;flex:1}
+.kv{display:grid;grid-template-columns:120px 1fr;gap:4px 10px;font-size:12.5px}.kv .k{color:var(--muted)}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;z-index:60;align-items:center;justify-content:center}.modal-bg.show{display:flex}
+.modal{width:560px;background:var(--panel);border:1px solid var(--border);border-radius:8px}.modal .hd{padding:10px 14px;border-bottom:1px solid var(--border);font-weight:600}.modal .bd{padding:14px}.modal .ft{padding:10px 14px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}.form .fld input,.form .fld select{width:100%}.form .full{grid-column:1/3}
+.code{background:#0A0D11;border:1px solid var(--border);border-radius:4px;padding:8px 10px;font:12px/1.6 var(--mono);white-space:pre;overflow:auto;max-height:320px}
+.code .add{color:var(--ok)}.code .del{color:var(--down)}.code .cr{color:#C4A7FF}
+.tree{font:12.5px/1.9 var(--mono)}.tree div{cursor:pointer;padding-left:calc(var(--d)*16px)}.tree div:hover{background:var(--panel2)}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--border);padding:8px 16px;border-radius:6px;z-index:90;display:none}
+.full-page{height:100%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 30% 20%,#16202e,#0E1116)}
+.fcard{width:420px;background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:24px}
+.fcard h3{margin:0 0 4px}.fcard .fld{margin-top:10px}.fcard input{width:100%}
+.legend{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+svg text{fill:var(--text);font-size:11px}
+.bars{display:flex;align-items:flex-end;gap:3px;height:70px}.bars div{flex:1;background:#3B5B8F;border-radius:2px 2px 0 0}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:4px;overflow:hidden}.seg span{padding:0 10px;height:26px;display:inline-flex;align-items:center;cursor:pointer;color:var(--muted);border-right:1px solid var(--border)}.seg span:last-child{border-right:0}.seg span.on{background:var(--accent2);color:var(--text)}
+.rolesw{font-size:11px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div class="drawer" id="drawer"><div class="hd"><span id="dTitle"></span><span class="sp"></span><a onclick="closeDrawer()">关闭 ✕</a></div><div class="bd" id="dBody"></div></div>
+<div class="modal-bg" id="modal"><div class="modal"><div class="hd" id="mTitle"></div><div class="bd" id="mBody"></div><div class="ft" id="mFt"></div></div></div>
+<div class="toast" id="toast"></div>
+<script>
+/* ============ 状态与工具 ============ */
+const S={role:'admin',user:'evan',setupDone:true,loggedIn:true,wiz:1,cfg:1,mibStep:0};
+const ROLE={admin:'管理员',operator:'操作员',viewer:'只读'};
+const $=s=>document.querySelector(s);
+const SB={ok:['ok','●','正常'],warn:['warn','▲','警告'],down:['down','■','异常'],unknown:['unk','◌','未知']};
+function st(s,label){const m=SB[s]||SB.unknown;return `<span class="b ${m[0]}"><i>${m[1]}</i>${label||m[2]}</span>`}
+const run=t=>`<span class="b run"><i>◐</i>${t}</span>`;const tag=t=>`<span class="b tag">${t}</span>`;
+const demo='<span class="demo">演示</span>';
+const ro=()=>S.role==='viewer';
+function W(label,cls='',onclick=''){return `<button class="btn ${cls}" ${ro()?'disabled title="只读角色：写操作在 API 层 403 拦截"':''} onclick="${onclick||`toast('${label}（原型 mock）')`}">${label}</button>`}
+function B(label,cls='',onclick=''){return `<button class="btn ${cls}" onclick="${onclick||`toast('${label}（原型 mock）')`}">${label}</button>`}
+function A(label,adminOnly){const dis=adminOnly?S.role!=='admin':ro();return `<button class="btn" ${dis?`disabled title="${adminOnly?'仅管理员':'只读角色 403'}"`:''} onclick="toast('${label}（原型 mock）')">${label}</button>`}
+function gap(t){return `<div class="gap"><b>缺口（如实标注，非假入口）</b>：${t}</div>`}
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',1800)}
+function drawer(t,h){$('#dTitle').textContent=t;$('#dBody').innerHTML=h;$('#drawer').classList.add('show')}
+function closeDrawer(){$('#drawer').classList.remove('show')}
+function modal(t,h,okLabel='确认',okCls='pri'){$('#mTitle').textContent=t;$('#mBody').innerHTML=h;$('#mFt').innerHTML=`<button class="btn" onclick="closeModal()">取消</button><button class="btn ${okCls}" ${ro()?'disabled title="只读角色 403"':''} onclick="closeModal();toast('${okLabel}：已提交（mock）')">${okLabel}</button>`;$('#modal').classList.add('show')}
+function closeModal(){$('#modal').classList.remove('show')}
+function tbl(cols,rows,click){return `<div style="overflow:auto"><table><thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.map((r,i)=>`<tr class="${click?'cl':''}" ${click?`onclick="${click}(${i})"`:''}>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
+function stats(a){return `<div class="stats">${a.map(x=>`<div class="stat" onclick="toast('联动过滤：${x[0]}')"><div class="l">${x[0]}</div><div class="v">${x[1]}</div><div class="n">${x[2]||''}</div></div>`).join('')}</div>`}
+function ph(t,d,acts=''){return `<div class="ph"><div><h2>${t}</h2><div class="desc">${d}</div></div><div class="acts">${acts}</div></div>`}
+function fld(l,inner){return `<label class="fld">${l}${inner}</label>`}
+const qbar=(inner)=>`<div class="bar">${inner}<span class="sp"></span>${B('查询','pri')}${B('重置')}${B('当前页内过滤')}${B('刷新')}</div>`;
+const pager=(t)=>`<div class="note" style="display:flex;gap:8px;align-items:center">${t}<span class="sp" style="flex:1"></span>${B('上一页','sm')}${B('下一页','sm')}</div>`;
+function q(){const h=location.hash.slice(1)||'/';const [p,qs]=h.split('?');return {path:p,params:new URLSearchParams(qs||'')}}
+function go(p){location.hash=p}
+
+/* ============ 导航 ============ */
+const NAV=[
+ ['总览',[['/','链路图','⌘']]],
+ ['资产管理',[['/devices','设备','▤'],['/mib-library','MIB 库','▥'],['/hosts','主机','▦'],['/credentials','凭据','⚿']]],
+ ['部署',[['/components','组件库','▧'],['/deploy-wizard','部署向导','✦'],['/deploy-center','部署中心','➚'],['/cluster-deploy','集群部署','▨']]],
+ ['配置',[['/config','配置生成','⚙'],['/templates','模板资产','▭'],['/mib','MIB / OID','#']]],
+ ['任务',[['/tasks','任务中心','☰',2],['/quality','采集质量','◔'],['/logs','日志','≣']]],
+ ['系统',[['/events','事件中心','🔔',7],['/audit','审计','⛨'],['/settings','设置','⚙']]],
+];
+function title(p){for(const g of NAV)for(const i of g[1])if(i[0]===p)return [g[0],i[1]];if(/^\/hosts\/\d+/.test(p))return['资产管理','主机详情'];if(/^\/tasks\/\d+/.test(p))return['任务','任务详情'];return['总览','链路图']}
+
+function shell(path,body){
+ const [g,t]=title(path);
+ const nav=NAV.map(([gl,items])=>`<div class="grp">${gl}</div>`+items.map(([to,l,ic,c])=>{const on=(to==='/'?path==='/':path===to||path.startsWith(to+'/'));return `<div class="nv ${on?'on':''}" onclick="go('${to}')"><span style="width:16px;text-align:center">${ic}</span>${l}${c?`<span class="cnt">${c}</span>`:''}</div>`}).join('')).join('');
+ return `<div class="app"><aside><div class="brand"><div class="logo">⌘</div>SNMP 监控融合平台</div><nav>${nav}</nav>
+ <div class="sidefoot">健康引擎合成周期 60s<br>上轮合成 <span class="mono">20:58:12</span></div></aside>
+ <div class="main"><header><span class="crumb">${g} /</span><h1>${t}</h1><span class="sp"></span>
+ <span class="hcap" title="全图健康（四源合成）">${st('ok','12')}${st('warn','3')}${st('down','1')}${st('unknown','9')}</span>
+ <input class="search" placeholder="全局搜索：设备 / 主机 / 组件 / MIB 模块（Ctrl+K）" onkeydown="if(event.key==='Enter')gsearch(this.value)">
+ <span class="rolesw">演示角色 <select onchange="S.role=this.value;render()">${Object.keys(ROLE).map(r=>`<option value="${r}" ${S.role===r?'selected':''}>${ROLE[r]}</option>`).join('')}</select></span>
+ <div class="user" onclick="$('#umenu').classList.toggle('show')"><div class="av">${S.user[0].toUpperCase()}</div>${S.user} ${tag(ROLE[S.role])}
+ <div class="menu" id="umenu"><div>${S.user}<div class="mut" style="font-size:11.5px">${ROLE[S.role]}</div></div><div class="mi" onclick="S.loggedIn=false;go('/login')">⎋ 登出</div></div></div>
+ </header><div class="content">${body}</div></div></div>`;
+}
+function gsearch(v){drawer('全局搜索：'+(v||'(空)'),`<div class="note">跨域搜索结果（H1/H2），回车直达深链</div>
+ ${tbl(['类型','名称','跳转'],[[tag('设备'),'core-sw-01 · 10.0.0.1',`<a onclick="go('/devices?anchor=dev:1');closeDrawer()">设备页定位</a>`],[tag('主机'),'mon-node-1',`<a onclick="go('/hosts/1');closeDrawer()">主机详情</a>`],[tag('组件'),'snmp_exporter',`<a onclick="go('/components');closeDrawer()">组件库</a>`],[tag('MIB 模块'),'IF-MIB',`<a onclick="go('/mib?module=IF-MIB');closeDrawer()">MIB / OID</a>`]])}`)}
+
+/* ============ 页面 ============ */
+const P={};
+
+P['/login']=()=>{const nx=q().params.get('next')||'/';return `<div class="full-page"><div class="fcard"><h3>SNMP 监控融合平台</h3><div class="mut">登录控制台</div>
+${fld('用户名','<input value="evan">')}${fld('口令','<input type="password" value="********">')}
+<div class="note">口令连续错误 5 次将锁定 15 分钟</div>
+<div class="b down" style="display:none" id="lock"><i>■</i>账号已锁定，约 <span class="mono">873</span> 秒后可重试</div>
+<div style="display:flex;gap:8px;margin-top:12px"><button class="btn pri" style="flex:1" onclick="S.loggedIn=true;go('${nx}')">登录</button><button class="btn" onclick="$('#lock').style.display='inline-flex'">演示：锁定态</button></div>
+<div class="note">登录成功回跳：<span class="mono">${nx}</span>　·　首启未完成将强制进入 <a onclick="go('/setup')">首次启动向导</a></div></div></div>`};
+
+P['/setup']=()=>{const s=S.setup||1;return `<div class="full-page"><div class="fcard" style="width:560px"><h3>首次启动设置</h3><div class="mut">完成以下两步即可开始使用平台：设置平台主密钥，然后创建管理员账号。两步完成前其他功能不可用。</div>
+<div class="steps" style="margin-top:12px"><div class="step ${s===1?'on':'done'}"><div class="k">STEP 1</div>设置平台主密钥</div><div class="step ${s===2?'on':''}"><div class="k">STEP 2</div>创建管理员账号</div></div>
+${s===1?`<div class="note">主密钥用于凭据密文加解密（AES-256-GCM），明文不落库、不进日志；平台生成时明文只展示一次供导出，丢失则凭据密文不可恢复。请与备份分开保管。</div>
+${fld('密钥来源','<select><option>平台生成（32 字节随机密钥）</option><option>导入已有密钥（base64 编码的 32 字节）</option></select>')}
+${fld('密钥（base64，44 字符；仅导入时填写）','<input placeholder="如：dGhpcyBpcyBhIDMyLWJ5dGU…">')}
+<div class="card" style="margin-top:10px"><div class="bd"><div class="b ok"><i>●</i>主密钥已写入密钥文件（权限 0600）</div><div class="note">下方明文只展示这一次，请立即导出保存。</div><div class="code">q7Vt3n0Pp1aZ8w2Lk9xYb4Hc6Rm5Ns0Tg3Je1Fd8Uo=</div>
+<div style="display:flex;gap:8px;margin-top:6px">${B('导出密钥文件','sm')}<label class="note"><input type="checkbox" style="height:auto"> 我已将主密钥明文导出并妥善保存（与备份分开保管）</label></div>
+<div class="mono mut">指纹 sha256: 9c1e…a47f</div></div></div>
+<button class="btn pri" onclick="S.setup=2;render()">生成 / 导入并写入密钥文件 → 下一步</button>`:
+`${fld('管理员用户名','<input value="admin">')}${fld('口令（≥8 位）','<input type="password">')}${fld('确认口令','<input type="password">')}
+<div class="note">创建后本向导入口永久关闭；请用新账号登录</div><button class="btn pri" onclick="S.setup=1;go('/login')">创建管理员并完成首启</button> ${B('上一步','','S.setup=1;render()')}`}
+</div></div>`};
+
+/* 1 链路图 */
+P['/']=()=>{const pr=q().params;const view=pr.get('view')||'component';const win=pr.get('window')||'1h';const anchor=pr.get('anchor');
+const setq=(k,v)=>{const p=new URLSearchParams(pr);p.set(k,v);return `go('/?${p.toString()}')`};
+const nodes=[['vm','VictoriaMetrics',140,90,'ok',1],['vmagent','vmagent',140,200,'ok',1],['snmpx','snmp_exporter',330,200,'warn',1],['vmalert','vmalert',330,90,'unknown',1],['am','Alertmanager',520,90,'unknown',1],['tg','telegraf',650,240,'down',2],['graf','grafana',780,240,'unknown',2],['d1','core-sw-01',330,330,'ok',0],['d2','agg-sw-03',520,330,'unknown',0],['d3','demo-rtr',700,360,'unknown',0,true]];
+const col={ok:'#22C55E',warn:'#EAB308',down:'#EF4444',unknown:'#6B7280'};
+const edges=[['vmagent','vm'],['vmagent','snmpx'],['snmpx','d1'],['snmpx','d2'],['vmalert','vm'],['vmalert','am'],['tg','d3'],['graf','vm']];
+const pos=Object.fromEntries(nodes.map(n=>[n[0],n]));
+const svg=view==='topology'?`<div style="height:440px;display:grid;place-items:center" class="mut"><div style="text-align:center">${st('unknown','拓扑层 available=false')}<div class="note">邻居快照未接入前不画假拓扑（诚实空态）；topology 采集组件已在册，ingest 主路径已定版。</div></div></div>`:
+`<svg width="100%" height="440" viewBox="0 0 900 440">
+<rect x="70" y="50" width="360" height="200" rx="8" fill="none" stroke="#2d3746" stroke-dasharray="4"/><text x="80" y="68" style="fill:#8A94A3">主机 mon-node-1 · Agent ${''}✔</text>
+<rect x="590" y="200" width="270" height="80" rx="8" fill="none" stroke="#2d3746" stroke-dasharray="4"/><text x="600" y="218" style="fill:#8A94A3">主机 edge-node-2 · 应装未装</text>
+<text x="300" y="300" style="fill:#8A94A3">未分组（设备）</text>
+${edges.map(([a,b])=>`<line x1="${pos[a][2]}" y1="${pos[a][3]}" x2="${pos[b][2]}" y2="${pos[b][3]}" stroke="#3a4554" stroke-width="1.5" style="cursor:pointer" onclick="drill('边 ${a} → ${b}')"/>`).join('')}
+${nodes.map(n=>`<g style="cursor:pointer" onclick="${setq('anchor',n[0])}">
+<circle cx="${n[2]}" cy="${n[3]}" r="17" fill="${col[n[4]]}22" stroke="${n[6]?'#D08A2E':col[n[4]]}" stroke-width="${n[6]?3:2}" ${n[4]==='unknown'?'stroke-dasharray="3 2"':''}/>
+<text x="${n[2]}" y="${n[3]+4}" text-anchor="middle" style="font-size:10px">${n[4]==='ok'?'●':n[4]==='warn'?'▲':n[4]==='down'?'■':'◌'}</text>
+<text x="${n[2]}" y="${n[3]+32}" text-anchor="middle">${n[6]?'[演示] ':''}${n[1]}</text>${anchor===n[0]?`<circle cx="${n[2]}" cy="${n[3]}" r="23" fill="none" stroke="#3B82F6" stroke-width="2"/>`:''}</g>`).join('')}</svg>`;
+const an=anchor&&pos[anchor];
+return ph('关系链路图','基于真实状态自动生成；节点状态取后端健康合成（四源），无合成记录或数据源不可达一律灰，未知不涂绿。视图/下钻/时间窗由 URL query 承载，刷新不丢。',
+ `<span class="seg">${[['component','组件层'],['topology','设备拓扑层'],['overlay','叠加层']].map(([k,l])=>`<span class="${view===k?'on':''}" onclick="${setq('view',k)}">${l}</span>`).join('')}</span>
+ <span class="seg">${['1h','6h','24h','7d'].map(w=>`<span class="${win===w?'on':''}" onclick="${setq('window',w)}">近 ${w}</span>`).join('')}</span>${B('刷新')}`)+
+`<div class="bar"><span class="legend">图例：${st('ok')}${st('warn')}${st('down')}${st('unknown')}<span class="demo">琥珀描边 = 演示数据</span><span class="mut">灰 = 暂无健康合成记录或数据源不可达</span></span><span class="sp" style="flex:1"></span><span class="mut mono">节点 10 · 边 8 · 护栏 OK · 数据时间 20:58:12</span></div>
+<div style="display:grid;grid-template-columns:1fr ${an?'380px':'0'};gap:10px"><div class="card"><div class="bd" style="padding:0">${svg}</div></div>
+${an?`<div class="card"><div class="hd">下钻：${an[1]} ${st(an[4])}<span class="r"><a onclick="${setq('anchor','')}">✕</a></span></div><div class="bd">
+<div class="kv"><span class="k">类型</span><span>${an[5]?'组件实例':'设备'}</span><span class="k">时间窗</span><span class="mono">近 ${win}（互跳不丢窗）</span></div>
+<div class="note" style="margin-top:8px">判定依据（四源合成 / 设备五源）</div>
+${tbl(['来源','结论'],[['源一 部署记录',st('ok','已部署')],['源二 平台探活',st(an[4])],['源三 数据面 up',st(an[4]==='ok'?'ok':'unknown','up='+(an[4]==='ok'?'1':'无样本'))],['源四 设备新鲜度',st('unknown','无合成记录')]])}
+<div style="display:flex;gap:6px;margin-top:8px">${B('打开主机详情','sm',"go('/hosts/1')")}${B('设备页定位','sm',`go('/devices?anchor=${an[0]}')`)}${B('采集质量','sm',"go('/quality')")}</div></div></div>`:'<div></div>'}</div>`};
+window.drill=t=>drawer('下钻：'+t,`<div class="kv"><span class="k">连接状态</span><span>${st('unknown')}</span><span class="k">依据</span><span>暂无合成记录</span></div>`);
+
+/* 4 事件 */
+P['/events']=()=>ph('事件中心','仅读 platform_events 平台事件（部署失败 / 备份失败 / 健康转红等），与 Agent 增量补报、任务进度流、SNMP Trap 严格分离；空数据、未知级别或接口报错时如实呈现空态/未知灰态，绝不用绿色或「正常」。','')+
+stats([['筛选命中总数','128'],['全表未读','7','不受筛选影响'],['本页异常 (error)','3'],['本页警告 (warn)','5'],['接口异常','—','正常读取']])+
+qbar(`${fld('事件类型 (kind)','<input placeholder="如 deploy_failed">')}${fld('级别 (severity)','<select><option>全部级别</option><option>异常 (error)</option><option>警告 (warn)</option><option>信息 (info)</option></select>')}${fld('阅读状态 (read)','<select><option>全部状态</option><option>未读</option><option>已读</option></select>')}${fld('起始时间 (from)','<input type="datetime-local">')}${fld('结束时间 (to)','<input type="datetime-local">')}${fld('每页条数','<select><option>50</option><option>100</option></select>')}`)+
+`<div class="card">${tbl(['发生时间','级别','事件类型','标题 / 详情','来源','关联对象','阅读状态'],[
+['11-22 20:41:03',st('down','error'),'deploy_failed','订单 #58 在 edge-node-2 失败：端口占用','deploy-engine','<a onclick="go(\'/tasks/58\')">任务 #58</a>',tag('未读')],
+['11-22 20:30:00',st('warn','warn'),'health_turned_red','snmp_exporter@mon-node-1 数据面 up=0','health-synth','<a onclick="go(\'/hosts/1\')">主机 #1</a>',tag('未读')],
+['11-22 03:00:12',st('down','error'),'backup_failed','手动备份 #12 写入失败','backup','<a onclick="go(\'/settings\')">备份 #12</a>',tag('已读')],
+['11-21 18:02:44','<span class="b tag">info</span>','backup_done','备份 #11 完成 12.4MB','backup','备份 #11',tag('已读')],
+['11-21 09:11:20',st('unknown','未知级别'),'—','读取异常 · 状态未知','—','—',tag('—')]])}</div>`+pager('第 1 / 3 页 · 每页 50')+gap('站内事件中心当前提供只读筛选与分页（支持按未读/已读过滤），「标已读」写接口不在本批次契约范围内。');
+
+/* 5 审计 */
+P['/audit']=()=>ph('审计','审计日志只增不改，本页无任何编辑入口；数据只来自真 API；过滤三维度：按人 / 对象（类型+ID）/ 时间窗；服务端分页。',
+ `${A('导出 CSV',true)}<span class="ro">导出仅 admin，后端拦截为准</span>`)+
+stats([['记录总数','4,812'],['当前页','1 / 97'],['每页','50'],['失败 / 部分成功','6 / 2']])+
+qbar(`${fld('操作者','<input placeholder="如 admin（候选+自由输入）">')}${fld('对象类型','<select><option>（全部）</option><option>device</option><option>host</option><option>credential</option><option>deploy_order</option></select>')}${fld('对象 ID','<input placeholder="如 login" style="width:110px">')}${fld('起始','<input type="datetime-local">')}${fld('结束','<input type="datetime-local">')}`)+
+`<div class="card"><div class="hd">结果集时间分布<span class="mut" style="font-weight:400">按小时分桶 · 基于当前查询结果页（50 条），非全量</span></div><div class="bd"><div class="bars">${[3,5,2,8,12,6,4,9,14,7,3,2,1,5,8,11,6,4,2,3,7,9,5,2].map(v=>`<div style="height:${v*5}px" title="${v} 条"></div>`).join('')}</div></div></div>
+<div class="card">${tbl(['时间','操作者','动作','对象','结果','错误类','变更摘要','详情'],[
+['20:41:03','admin','deploy_order.create','deploy_order#58',st('ok','成功'),'—','plan_hash a91f…','<a onclick="drawer(\'审计详情 #4812\',\'<div class=code>{ before: null,\\n  after: { plan_hash: a91f… } }</div>\')">查看</a>'],
+['20:12:47','ops1','device.update','device#14',st('ok','成功'),'—','credential_id 3→5','<a>查看</a>'],
+['19:58:02','viewer1','credential.create','credential',st('down','失败'),'forbidden_403','—','<a>查看</a>'],
+['19:40:11','admin','host.retire','host#7',st('warn','部分成功'),'instance_warning','在库实例 2','<a>查看</a>'],
+['18:00:00','evan','login','user#1',st('ok','成功'),'—','—','<a>查看</a>']])}</div>`+pager('共 4,812 条 · 服务端分页');
+
+/* 6 设置 */
+P['/settings']=()=>{const adm=S.role==='admin';return ph('平台设置与运维','严格按后端已实现契约装配三类能力：平台只读运行状态、平台备份与恢复武装（仅 admin）、账号与角色管理（仅 admin 可见）。','')+
+`<div class="grid3"><div class="card"><div class="hd">平台运行只读状态<span class="r">${B('刷新','sm')}</span></div><div class="bd"><div class="kv">
+<span class="k">服务状态</span><span>${st('ok','正常 (ok)')}</span><span class="k">数据库</span><span>${st('ok','正常 (ok)')}</span><span class="k">VictoriaMetrics</span><span>${st('unknown','未知 (timeout)')}</span><span class="k">主密钥</span><span>${st('ok','已就位')}</span><span class="k">版本</span><span class="mono">v0.9.3 · schema v7</span></div></div></div>
+<div class="card" style="grid-column:span 2"><div class="hd">平台备份与恢复（B8）<span class="r">${A('创建备份',true)}</span></div><div class="bd">
+${tbl(['备份文件','触发','类型','创建时间','大小','主密钥','状态','操作'],[
+['backup-0012.tar.zst','手动','full','11-22 03:00','—','不含密钥',st('down','失败'),'<a>详情</a>'],
+['backup-0011.tar.zst','手动','full','11-21 18:02','12.4MB','不含密钥',st('ok','完成'),`<button class="btn sm danger" ${adm?'':'disabled'} onclick="modal('武装恢复备份 #11','<p>仅管理员：校验 sha256、自动打 pre-restore 预备份、产出停服换文件脚本并置待恢复状态。</p><p class=mut>主密钥不包含在备份内，恢复时需另行配合主密钥文件。</p>','确认武装恢复','danger')">武装恢复</button>`],
+['pre-restore-0010','恢复前预备份','full','11-20 10:11','12.1MB','不含密钥',st('ok','完成'),'<a>详情</a>']])}</div></div></div>
+${adm?`<div class="card"><div class="hd">账号与角色管理（仅 admin）<span class="r">${B('新建账号','sm pri','newAcct()')}</span></div>
+${tbl(['用户名','角色','状态','最近登录','更新时间','操作'],[
+['evan '+tag('当前账号'),'管理员',st('ok','启用'),'11-22 20:02','11-01',`${B('编辑','sm')} <button class="btn sm" disabled title="不允许停用当前登录账号（防自锁）">停用</button>`],
+['ops1','操作员',st('ok','启用'),'11-22 19:12','11-10',`${B('编辑','sm')} <button class="btn sm danger" onclick="modal('停用账号 ops1','停用后即时吊销其全部会话。','确认停用','danger')">停用</button>`],
+['viewer1','只读',st('unknown','从未登录'),'从未登录','11-12',`${B('编辑','sm')} ${B('停用','sm danger')}`]])}</div>`:`<div class="gap">账号与角色管理仅管理员可见（当前角色：${ROLE[S.role]}）</div>`}
+${gap('全局配置项（阈值/并发/保留期编辑保存）、主密钥导出、B19 定时备份在后端尚未实现，本页如实列为缺口，不设假表单。')}`};
+
+/* 7 主机 */
+const HOSTS=[[1,'mon-node-1','10.0.1.11','Ubuntu 22.04','ok','在线',5,'ok','ok','核心'],[2,'edge-node-2','10.0.2.21','Debian 12','warn','应装未装',2,'down','warn','边缘'],[3,'lab-node-3','10.0.3.5','未检测','unknown','—',0,'unknown','unknown','实验'],[4,'demo-node','192.168.9.9','CentOS 7','unknown','—',1,'unknown','unknown','演示']];
+P['/hosts']=()=>{const ed=q().params.get('edit');setTimeout(()=>{if(ed)hostForm(ed)},50);
+return ph('主机纳管','列表 + 建档/改档/退役全链；status 默认 unknown 不涂绿；未检测的 Docker 禁渲染成「无 Docker」；凭据只存引用；agent_expected=1 且无在线 Agent 显「应装未装」。',
+ `${W('建档','pri','hostForm()')}${W('批量安装 Docker','',"modal('批量安装 Docker（二次确认）','<p>目标：已勾选 2 台（edge-node-2、lab-node-3）。</p><p>预计动作：安装 docker-ce + compose 插件，逐台独立执行、单台失败不连坐。</p><p class=mut>其中 1 台（lab-node-3：未检测）将被跳过。</p>','确认发起')")}${B('刷新')}`)+
+stats([['主机总数','4'],['Docker 已装','1'],['无 Docker','1'],['未检测','2'],['应装未装 Agent','1']])+
+`<div class="bar">${fld('分组','<select><option>全部</option><option>核心</option><option>边缘</option></select>')}${fld('Docker 状态','<select><option>全部</option><option>已装</option><option>无 Docker</option><option>未检测</option></select>')}${fld('Agent 状态','<select><option>全部</option><option>在线</option><option>应装未装</option></select>')}${fld('搜索','<input placeholder="名称 / IP">')}</div>
+<div class="card">${tbl(['<input type=checkbox style=height:auto>','名称','管理 IP','系统（检测回写）','Docker','Agent','在装组件','最近部署','状态','操作'],HOSTS.map(h=>[
+'<input type=checkbox style=height:auto>',`<a onclick="go('/hosts/${h[0]}')">${h[1]}</a> ${h[1].startsWith('demo')?demo:''}<div class="mut" style="font-size:11px;line-height:1">分组：${h[9]}</div>`,`<span class="mono">${h[2]}</span>`,h[3],
+h[4]==='ok'?st('ok','已装 24.0'):h[4]==='warn'?st('warn','无 Docker'):st('unknown','未检测'),h[5]==='应装未装'?st('warn','应装未装'):h[5]==='在线'?st('ok','在线'):'<span class=mut>—</span>',h[6],
+h[7]==='ok'?st('ok','成功'):h[7]==='down'?st('down','失败'):'<span class=mut>—</span>',st(h[8]),
+`${B('详情','sm',`go('/hosts/${h[0]}')`)} ${W('改档','sm',`hostForm(${h[0]})`)} ${W('检测','sm')} ${h[4]==='warn'?A('安装 Docker',true).replace('class="btn"','class="btn sm"'):''} ${W('退役','sm danger',`retire(${h[0]})`)}`]))}</div>`};
+window.retire=i=>{const h=HOSTS.find(x=>x[0]==i);modal('退役主机 '+h[1],`<p>软删（退役）。</p><p>${st('warn','警告')} 该主机仍有在库实例 ${h[6]} 个；全部动作 diff 审计。</p>`,'确认退役','danger')};
+window.hostForm=id=>modal(id?`改档：主机 #${id}`:'主机建档',`<div class="form">${fld('名称 *','<input value="'+(id?'edge-node-2':'')+'">')}${fld('管理 IP *','<input>')}${fld('站点 / 分组','<input>')}${fld('SSH 端口','<input value="22">')}
+${fld('凭据引用（只存引用）','<select><option>ssh-deploy-key (#5)</option><option>（未绑定）</option></select>')}${fld('应装 Agent','<select><option>是</option><option>否</option></select>')}
+<label class="fld full">标签（合法 JSON 键值对对象）<textarea rows=2>{"rack":"A3"}</textarea></label><label class="fld full">备注<input></label></div>
+<div class="note">凭据引用不存在将返回 422；建档后状态未知，探活链路运行后更新；SSH 指纹在纳管时登记，连接时强制比对，禁止「本次信任」。</div>`,id?'保存改档':'建档');
+
+/* 8 主机详情 */
+P['/hosts/:id']=(id)=>{const h=HOSTS.find(x=>x[0]==id)||HOSTS[1];return `<div class="ph"><div><a onclick="go('/hosts')">← 返回主机列表</a><h2 style="margin-top:4px">主机详情：${h[1]} ${st(h[8])} ${h[1].startsWith('demo')?demo:''}</h2><div class="desc mono">数据时间 20:58:12</div></div>
+<div class="acts">${B('刷新')}${B('在链路图中打开','',`go('/?anchor=host:${h[0]}')`)}${W('改档（列表页表单）','',`go('/hosts?edit=${h[0]}')`)}</div></div>
+<div class="grid2"><div class="card"><div class="hd">区1 概览</div><div class="bd"><div class="kv">
+<span class="k">管理 IP</span><span class="mono">${h[2]}</span><span class="k">站点 / 分组</span><span>${h[9]}</span><span class="k">标签</span><span class="mono">{"rack":"A3"}</span><span class="k">备注</span><span class="mut">（未登记）</span>
+<span class="k">凭据绑定</span><span>ssh-deploy-key (#5) <span class="mut">只存引用不出明文</span></span><span class="k">SSH 指纹</span><span class="mono">SHA256:Xq3…9fA ${st('ok','已登记')}</span>
+<span class="k">应装 Agent</span><span>${h[5]==='应装未装'?st('warn','应装未装'):st('ok','在线')}</span><span class="k">建档 / 最近改档</span><span class="mono">11-02 / 11-20</span></div>
+<div style="margin-top:8px;display:flex;gap:6px">${W('SSH 指纹探测','sm')}${W('登记指纹','sm')}${W('探测可达性','sm')}</div></div></div>
+<div class="card"><div class="hd">区2 系统信息<span class="mut" style="font-weight:400">只读检测回写，不实时现探</span></div><div class="bd"><div class="kv"><span class="k">系统</span><span>${h[3]}</span><span class="k">内核</span><span class="mono">5.15.0-91</span><span class="k">CPU / 内存</span><span class="mono">8C / 16G</span><span class="k">磁盘</span><span class="mono">/ 62% · /opt 41%</span><span class="k">可达性</span><span>${h[0]==3?st('unknown','未探测'):st('ok','可达')}</span></div></div></div>
+<div class="card"><div class="hd">区3 Docker</div><div class="bd"><div class="kv"><span class="k">状态</span><span>${h[4]==='ok'?st('ok','已装'):h[4]==='warn'?st('warn','无 Docker'):st('unknown','未检测')}</span><span class="k">版本</span><span class="mono">${h[4]==='ok'?'24.0.7 / compose v2.23':'—'}</span><span class="k">来源 / 时间</span><span class="mono">手动检测 / 11-22 19:30</span><span class="k">最近检测</span><span>${h[0]==2?st('down','失败：sudo 白名单拒绝'):'—'}</span></div>
+<div style="margin-top:8px;display:flex;gap:6px">${W('重新检测','sm')}${h[4]==='warn'?`<button class="btn sm" ${S.role!=='admin'?'disabled':''} onclick="modal('安装 Docker（二次确认）','目标：${h[1]}；预计动作：安装 docker-ce + compose 插件；进度与日志尾在任务中心跟进。','确认安装')">安装 Docker</button>`:'<span class="mut">「安装 Docker」与「重新检测」互斥呈现：仅无 Docker 时出现安装</span>'}</div></div></div>
+<div class="card"><div class="hd">区4 在装组件</div>${tbl(['实例名','组件','部署模式','探活','状态（四源合成）'],[['vm-1','VictoriaMetrics','docker',st('ok','200'),st('ok')],['snmpx-1','snmp_exporter','systemd',st('ok','200'),st('warn')],['vmalert-1','vmalert','systemd',st('unknown','未探测'),st('unknown')]])}</div></div>
+<div class="card"><div class="hd">区5 部署历史</div>${tbl(['时间','类型','结果','操作者','部署单号'],[['11-22 20:41','安装',st('down','失败'),'admin','<a onclick="go(\'/tasks/58\')">#58 查看任务</a>'],['11-20 10:02','配置下发',st('warn','部分成功'),'ops1','<a onclick="go(\'/tasks/51\')">#51 查看任务</a>'],['11-18 09:30','升级',st('ok','成功'),'admin','<a onclick="go(\'/tasks/44\')">#44 查看任务</a>'],['11-17 08:00','安装',run('执行中'),'admin','<a>#40</a>']])}</div>`};
+
+/* 9 组件库 */
+const COMPS=[['VictoriaMetrics','存储','核心','systemd/docker','ok','8428','—',3,''],['vmagent','采集','核心','systemd/docker','ok','8429','VictoriaMetrics',2,''],['snmp_exporter','采集','核心','systemd','warn','9116','—',2,''],['vmalert','告警','核心','systemd','unknown','8880','VictoriaMetrics',1,''],['Alertmanager','告警','核心','systemd','unknown','9093','—',0,'版本空集如实'],['telegraf','采集','标准','systemd','down','—','—',2,''],['telegraf-gnmi','采集','标准','docker','unknown','—','—',1,''],['blackbox-exporter','探测','标准','systemd','unknown','9115','—',1,''],['ipmi-exporter','采集','标准','systemd','unknown','9290','—',1,''],['redfish-exporter','采集','标准','docker','unknown','9610','—',0,''],['alloy','采集','标准','docker','unknown','12345','—',1,''],['topology','拓扑','标准','systemd','unknown','—','—',1,''],['syslog-ng','日志','标准','systemd','unknown','514','—',1,''],['promtail','日志','标准','docker','unknown','9080','loki',1,''],['loki','日志','可选','docker','unknown','3100','—',1,'平台功能不依赖此组件（optional）'],['grafana','可视化','可选','docker','unknown','3000','VictoriaMetrics',2,'平台功能不依赖此组件（optional）'],['tempo','追踪','扩展','docker','unknown','3200','—',0,'设计扩展条目'],['pyroscope','剖析','扩展','docker','unknown','4040','—',0,'设计扩展条目']];
+P['/components']=()=>ph('组件库','在册组件只读呈现：版本、生效矩阵、组件详情；设计扩展条目显式打标；版本空集如实显形（未锁定版本不编造）。<b>本页只呈现不部署：部署入口在部署向导/部署中心。</b>',`${B('核实健康状态','',"toast('健康核实完成：正常 2 / 异常 1 / 无部署实例（未知）13 / 无 HTTP 端点 2')")}${B('刷新')}`)+
+stats([['在库组件',COMPS.length,'+ 设计扩展条目'],['核心件','5'],['可选件','2'],['扩展','2'],['健康：正常/异常/未知','2 / 1 / 15']])+
+`<div class="bar">${fld('类别','<select><option>全部类别</option><option>采集</option><option>存储</option><option>告警</option><option>日志</option></select>')}${fld('搜索','<input placeholder="组件名">')}<span class="mut" style="align-self:center">数据时间 20:58:12</span></div>
+<div class="card">${tbl(['名称','类别','层级','生效方式','健康状态','端口','依赖','版本数','注记','操作'],COMPS.map(c=>[`<b>${c[0]}</b>`,c[1],tag(c[2]),c[3],st(c[4]),`<span class="mono">${c[5]}</span>`,c[6],c[7]===0?st('unknown','0（空集如实）'):`<span class="mono">${c[7]}</span>`,`<span class="mut">${c[8]}</span>`,`${B('详情','sm',`compDetail('${c[0]}')`)} ${B('版本管理','sm',`verMgr('${c[0]}')`)}`]))}</div>`;
+window.compDetail=n=>drawer('组件详情：'+n,`<div class="kv"><span class="k">配置文件</span><span class="mono">/etc/${n}/${n}.yml</span><span class="k">Docker 引用</span><span class="mono">docker.io/…/${n}@sha256:3f1a…</span><span class="k">端口暴露</span><span>仅内网 · 0.0.0.0 未暴露</span><span class="k">健康核实时间</span><span class="mono">20:58:12</span></div><div class="note">端点指向（EndpointPointings）</div>${tbl(['主机','实例','端点','状态'],[['mon-node-1',n+'-1','/health',st('unknown','未核实')]])}`);
+window.verMgr=n=>drawer('版本管理：'+n,`<div class="note">全平台唯一 VersionPicker：查看/修改默认版（恰一翻转 + 审计）；对照区：官方 releases 比对 + 入库入口</div>${tbl(['版本','锁定','默认','sha256'],[['v1.102.0','已锁','<input type=radio name=dv checked style=height:auto>','a1b2…'],['v1.99.0','已锁','<input type=radio name=dv style=height:auto>','c3d4…'],['v1.104.0（官方最新）',tag('未入库'),'—','—']])}<div style="margin-top:8px;display:flex;gap:6px">${W('保存默认版（入审计）','pri')}${W('入库该版本')}</div>`);
+
+/* 10 设备 */
+const DEV=[[1,'core-sw-01','10.0.0.1','核心','Huawei / CE6881','snmp-v3-ro','ok',1,1],[2,'agg-sw-03','10.0.0.13','汇聚','H3C / S6520','snmp-v2c-ro','unknown',0,1],[3,'acc-sw-17','10.0.5.17','接入','Cisco / C9300','（无）','down',0,0],[4,'demo-rtr','192.168.9.1','核心','Juniper / MX204','snmp-v2c-ro','unknown',1,1]];
+P['/devices']=()=>{const an=q().params.get('anchor');return ph('设备管理','列表 + 详情（OID 勾选集）+ 建档/改档 + 删除 + 分组管理 + CSV 导入导出 + 批量动作；演示设备 [演示] 双打标；状态一律灰显不涂绿；归属校验在 API 层。',
+ `${W('新建设备','pri','devForm()')}${W('纳管向导（七步）','','onboard()')}${W('分组管理','','grpMgr()')}${W('CSV 导入')}${B('CSV 导出')}${B('刷新')}`)+
+(an?`<div class="gap" style="border-color:var(--accent);color:#7FB0FF">深链定位：anchor=${an}（来自链路图/全局搜索）</div>`:'')+
+stats([['设备总数','4'],['纳管完成','2'],['纳管未完成','2'],['采集中','3'],['状态 正常/异常/未知','1 / 1 / 2']])+
+`<div class="bar">${fld('批量动作（已选 2）','<select><option>连通测试</option><option>凭据校验</option><option>OID 测试（GET 级，禁 walk）</option><option>设置分组</option><option>设置凭据</option></select>')}${fld('OID / 目标','<input placeholder="1.3.6.1.2.1.1.3.0 / 目标分组 / 目标凭据">')}${W('执行批量','',"toast('已发起批量任务 #61（明细见任务中心）')")}<span class="sp" style="flex:1"></span>${fld('搜索','<input placeholder="名称/IP/厂商">')}</div>
+<div class="card">${tbl(['<input type=checkbox style=height:auto title=全选本页>','名称','演示','管理地址','类型','厂商 / 型号','凭据','状态','纳管','采集','操作'],DEV.map(d=>['<input type=checkbox style=height:auto>',`<b>${d[1]}</b>`,d[1].startsWith('demo')?demo:'',`<span class="mono">${d[2]}</span>`,d[3],d[4],d[5]==='（无）'?'<span class=mut>（无）</span>':d[5],st(d[6]),d[7]?st('ok','完成'):st('warn','未完成'),d[8]?st('ok','采集'):st('unknown','未采集'),`${B('详情','sm',`devDetail(${d[0]})`)} ${W('改档','sm','devForm(1)')} ${W('删除','sm danger',`modal('删除设备 ${d[1]}','软删，删除进审计。','确认删除','danger')`)}`]))}</div>`+pager('共 4 条')};
+window.devDetail=i=>{const d=DEV.find(x=>x[0]==i);drawer('设备详情：'+d[1],`<div class="kv"><span class="k">sysObjectID</span><span class="mono">1.3.6.1.4.1.2011.2.239.48</span><span class="k">SNMP 版本</span><span>v3 (authPriv)</span><span class="k">凭据</span><span>${d[5]}</span><span class="k">采集主机</span><span>mon-node-1</span><span class="k">采集实例</span><span class="mono">snmpx-1</span><span class="k">采集档</span><span>standard</span></div>
+<div class="note" style="margin-top:8px">OID 勾选集（oid_selections）</div>${tbl(['模块','OID','状态','来源'],[['IF-MIB','ifHCInOctets',st('ok','实测通过'),'—'],['IF-MIB','ifName',st('ok','实测通过'),'拓扑合并键'],['HUAWEI-ENTITY','hwEntityCpuUsage',st('warn','带病保留'),'source_ref=user'],['IF-MIB','ifInErrors',st('unknown','pending'),'—']])}
+<div class="note">端口（DevicePorts）</div>${tbl(['ifName','速率','oper'],[['10GE1/0/1','10G',st('ok','up')],['10GE1/0/2','10G',st('down','down')],['MEth0/0/0','1G',st('unknown','无样本')]])}
+<div style="display:flex;gap:6px;margin-top:8px">${W('连通测试','sm')}${W('凭据校验','sm')}${B('在链路图定位','sm',`go('/?anchor=d${i}');closeDrawer()`)}</div>`)};
+window.devForm=e=>modal(e?'设备改档':'设备建档',`<div class="form">${fld('名称 *','<input>')}${fld('管理 IP *','<input>')}${fld('类型','<select><option>核心</option><option>汇聚</option><option>接入</option></select>')}${fld('厂商 / 型号','<input>')}${fld('SNMP 版本','<select><option>v2c</option><option>v3</option></select>')}${fld('凭据（按版本联动过滤 kind）','<select><option>snmp-v3-ro</option></select>')}${fld('采集主机（已纳管）','<select><option>mon-node-1</option></select>')}${fld('采集实例（采集类）','<select><option>snmpx-1</option></select>')}${fld('采集档 collect_tier','<select><option>standard</option></select>')}${fld('分组','<select><option>核心</option></select>')}</div><div class="note">名称与管理 IP 为必填（API 层校验）；管理 IP 重复返回 422 并如实呈现；空值字段不覆盖现值。</div>`,e?'保存改档':'建档');
+window.onboard=()=>modal('设备纳管向导（七步）',`<div class="steps">${['基本信息','凭据','连通测试','sysObjectID 识别','选 MIB/OID','采集归属','确认建档'].map((s,i)=>`<div class="step ${i==0?'on':''}"><div class="k">${i+1}</div>${s}</div>`).join('')}</div><div class="note">每步完成后才可下一步；建档后纳管状态待探活。</div>`,'下一步');
+
+/* 11 凭据 */
+P['/credentials']=()=>ph('凭据管理','命名档案制：设备只存档案引用，不逐台散存。SNMP 凭据全平台只读（写社区/写权限禁建档）；明文只经建档请求一次性内存 → 加密落库，出参即掩码永不回显。轮换=改档案一处全网生效（完整状态化轮换流程即将开放）。',`${W('建档','pri','credForm()')}${B('刷新')}`)+
+(ro()?'<div class="gap">只读账号（viewer）：凭据写操作 403（API 层拦截）</div>':'')+
+`<div class="bar">${fld('搜索','<input placeholder="搜索凭据名称">')}${fld('类型','<select><option>全部</option><option>snmp_v2c</option><option>snmp_v3</option><option>ssh_key</option><option>api_token</option></select>')}</div>
+<div class="card">${tbl(['名称','类型','参数（掩码）','引用设备','最近巡检','操作'],[
+['snmp-v3-ro',tag('snmp_v3'),'user=mibui-ro · auth=SHA256 · priv=AES · 口令 ******','12',st('ok','ok · 11/12'),`${W('巡检','sm')} ${W('改档','sm','credForm(1)')}`],
+['snmp-v2c-ro',tag('snmp_v2c'),'community ******（只读串）','8',st('warn','最差分类：timeout（v2c 静默丢弃）'),`${W('巡检','sm')} ${W('改档','sm','credForm(1)')}`],
+['ssh-deploy-key',tag('ssh_key · 部署通道'),'user=mibdeploy · 私钥 ******','3 主机','<span class=mut>未巡检</span>',`${W('改档','sm','credForm(1)')}`],
+['grafana-token',tag('api_token'),'token ******','—','<span class=mut>未巡检</span>',`${W('改档','sm','credForm(1)')}`]])}</div>
+<div class="note">巡检 = 对引用档案的设备各发一次单 GET sysUpTime.0（一个报文），四类分类如实呈现；分类突变落审计。</div>`;
+window.credForm=e=>modal(e?'凭据改档':'凭据建档',`<div class="form">${fld('名称 *','<input placeholder="如 mibui-ro">')}${fld('类型','<select><option>snmp_v2c</option><option>snmp_v3</option><option>ssh_key（私钥，部署通道）</option><option>api_token</option></select>')}${fld('community（只读串）*','<input placeholder="留空=不改变">')}${fld('v3 用户 / 协议','<input placeholder="auth SHA256 / priv AES">')}${fld('口令 *','<input type=password placeholder="留空=不改变现值">')}${fld('私钥（PEM）*','<input placeholder="留空=不改变（部署通道材料）">')}</div><div class="note">写社区/写权限禁建档；口令加密为 secret 槽位载荷，引用列只记键位；未建立逐型号实测登记的型号，v3 生成产物标「待验证」且默认不下发。SSH 通道目标机指纹强制比对。</div>`,e?'保存改档':'建档');
+
+/* 12 部署向导 */
+P['/deploy-wizard']=()=>{const s=S.wiz;const names=['选组件','选版本','选主机','部署模式','配置文件','预览建单'];
+const body=[
+`<div class="card"><div class="hd">① 选组件<span class="r"><label class="note"><input type=checkbox checked style=height:auto> 连带勾选全部依赖（depends_on）</label></span></div>${tbl(['选择','组件','层级','依赖','说明'],[['<input type=checkbox checked style=height:auto>','vmagent','核心','VictoriaMetrics',''],['<input type=checkbox checked disabled style=height:auto>','VictoriaMetrics','核心','—',tag('依赖自动补齐')],['<input type=checkbox style=height:auto>','grafana','可选','VictoriaMetrics','optional'],['<input type=checkbox style=height:auto>','Alertmanager','核心','—',st('unknown','版本空集')]])}<div class="note bd">拒绝连带勾选且缺依赖即由后端 422 拦截。</div></div>`,
+`<div class="card"><div class="hd">② 选版本（VersionPicker，可选非默认版）</div>${tbl(['组件','可选版本（版本库=有据锁定）','说明'],[['vmagent','<select><option>v1.102.0（默认）</option><option>v1.99.0</option></select>',''],['VictoriaMetrics','<select><option>v1.102.0（默认）</option><option>v1.99.0</option><option>v1.97.1</option></select>','改选非默认版落单留痕'],['Alertmanager','<select disabled><option>（空集）</option></select>',st('unknown','版本空集如实显形')]])}</div>`,
+`<div class="card"><div class="hd">③ 选主机（仅纳管主机可选）</div>${tbl(['选择','主机','Docker','指纹','可达'],[['<input type=checkbox checked style=height:auto>','mon-node-1',st('ok','已装'),st('ok','已登记'),st('ok','可达')],['<input type=checkbox style=height:auto>','edge-node-2',st('warn','无 Docker'),st('ok','已登记'),st('ok','可达')],['<input type=checkbox disabled style=height:auto>','lab-node-3（未纳管）',st('unknown','未检测'),st('unknown','未登记'),st('unknown','未探测')]])}</div>`,
+`<div class="card"><div class="hd">④ 部署模式（逐组件 systemd / docker 二选一）</div>${tbl(['组件','模式','docker 不可用原因'],[['vmagent','<span class=seg><span class=on>systemd</span><span>docker</span></span>','—'],['VictoriaMetrics','<span class=seg><span>systemd</span><span class=on>docker</span></span>','—'],['grafana','<span class=seg><span class=on>systemd</span><span style="opacity:.4">docker</span></span>',`edge-node-2 无 docker / 未锁定镜像摘要 ${W('检测 Docker','sm')}`]])}<div class="note bd">只把 docker 项计入计划哈希，systemd 项不影响哈希；主机探测态随 hosts 刷新。</div></div>`,
+`<div class="card"><div class="hd">⑤ 配置文件（将要下发的 configgen 产物全文）<span class="r">${W('保存草稿','sm')}${W('validate 校验','sm')}</span></div><div class="bd"><div class="kv"><span class="k">文件</span><span class="mono">vmagent/scrape.yml · config_version #31</span><span class="k">落盘路径</span><span class="mono">mon-node-1:/opt/mibui/vmagent/scrape.yml</span><span class="k">校验</span><span>${st('ok','通过（快照已锁，再改需重新存草稿并校验）')}</span></div>
+<div class="code" contenteditable>scrape_configs:
+  - job_name: snmp_if_mib
+    scrape_interval: 60s
+    scrape_offset: 7s
+    static_configs: [{targets: ["10.0.0.1"]}]
+    params: {module: [if_mib], auth: [<span class="cr">cred://snmp-v3-ro#auth</span>]}</div><div class="note">修改只走 WP-06 草稿通道并经 validate；校验不过不许落单。</div></div></div>`,
+`<div class="card"><div class="hd">⑥ 计划预览与建单</div><div class="bd"><div class="kv"><span class="k">计划哈希</span><span class="mono">a91f3c…e07 （建单幂等键）</span><span class="k">执行模式</span><span><span class="seg"><span class="on">dry_run 预检单</span><span>execute 真实执行</span></span></span></div>
+${tbl(['主机 \\ 组件','VictoriaMetrics','vmagent'],[['mon-node-1','docker · v1.102.0','systemd · v1.102.0']])}
+<div class="note">步骤骨架：预检(六项) → 投递产物 → 原子改名 → sudo 白名单启动 → 健康检查 → 实例回写</div>
+<div class="note">preview 不落库，因此无「历史计划」可查（如实说明）。</div>
+<div style="display:flex;gap:6px">${W('建单','pri',"toast('已建单 #59，轮询订单详情（3s）…');setTimeout(()=>go('/tasks/59'),900)")}${B('去部署中心','',"go('/deploy-center')")}</div>
+<div class="note">订单轮询：${run('执行中')} 步骤 2/6 · 回执落盘哈希与向导所见逐位对账</div></div></div>`][s-1];
+return ph('部署向导','六步：选组件 → 选版本 → 选主机 → 部署模式 → 配置文件 → 预览建单。执行能力已开放（WP-04）：dry_run 预检单 / execute 真实执行。选择集变化即作废下游预览。','')+
+`<div class="steps">${names.map((n,i)=>`<div class="step ${i+1===s?'on':i+1<s?'done':''}" onclick="S.wiz=${i+1};render()"><div class="k">STEP ${i+1}${i+1<s?' ✔':''}</div>${n}</div>`).join('')}</div>${body}
+<div class="foot">${B('上一步','',`S.wiz=Math.max(1,S.wiz-1);render()`)}${B('下一步','pri',`S.wiz=Math.min(6,S.wiz+1);render()`)}<span class="mut">${ro()?'只读账号（viewer）使用向导建单会被 API 层拦截':''}</span></div>`};
+
+/* 13 部署中心 */
+P['/deploy-center']=()=>ph('部署中心','部署域汇总：部署订单 · 计划预览 · 生命周期建单（升级/卸载/配置更新）· 配置产物与下发位；部署单公开回滚端点（/api/deploy-orders/:id/rollback）维持 501，本页无订单回滚入口。',B('刷新'))+
+stats([['部署订单','58'],['执行中','1'],['partial_failed','2'],['挂起（未判）','1'],['配置目标 一致/漂移/不可达/从未下发','3 / 1 / 1 / 2']])+
+`<div class="card"><div class="hd">部署订单</div>${tbl(['#','类型','状态','计划哈希','开始','结束','关联任务'],[
+['58','install',st('down','failed'),'<span class=mono>a91f…</span>','20:40','20:41','<a onclick="go(\'/tasks/58\')">任务 #58</a>'],
+['57','install',run('running'),'<span class=mono>77c2…</span>','20:38','—','<a onclick="go(\'/tasks/57\')">任务 #57</a>'],
+['51','config_update',st('warn','partial_failed'),'<span class=mono>3e10…</span>','11-20','11-20','<a>任务 #51</a>'],
+['49','upgrade',st('unknown','双败挂起（如实不涂绿）'),'<span class=mono>bb02…</span>','11-19','—','<a>任务 #49</a>'],
+['44','upgrade',st('ok','succeeded'),'<span class=mono>9d4e…</span>','11-18','11-18','<a>任务 #44</a>']])}</div>
+<div class="grid2"><div class="card"><div class="hd">部署计划（预览）</div><div class="bd"><div class="note">计划预览只生成计划与哈希、<b>不落库</b>，因此本页无「历史计划」可列（如实说明，非缺失）。组件依赖闭包、版本计划、主机校验、矩阵预览与 install 建单（dry_run / execute）在部署向导执行。</div>${B('打开部署向导','pri',"go('/deploy-wizard')")}<div class="ro">只读账号（viewer）使用向导会被 API 层拦截。</div></div></div>
+<div class="card"><div class="hd">生命周期建单</div><div class="bd"><div class="form">${fld('类型','<select><option>升级 upgrade</option><option>卸载 uninstall</option><option>配置更新 config_update</option></select>')}${fld('目标实例','<select><option>snmpx-1 @ mon-node-1</option></select>')}${fld('目标版本 / 配置版本','<select><option>v0.31.0</option></select>')}${fld('执行模式','<select><option>dry_run</option><option>execute</option></select>')}</div><div style="margin-top:8px">${W('建单','pri')}</div><div class="note">路由进既有 dispatch 下发链；拦截原因（无实例/版本未落库/通道不符/闸未过）由 API 422 原文明示，前端不预判不吞错。</div></div></div></div>
+<div class="card"><div class="hd">配置产物与下发位</div>${tbl(['目标 #','载体','实例','文件路径','格式','版本','对账状态','最近对账','操作'],[
+['1','snmp_exporter','snmpx-1','/opt/mibui/snmp/snmp.yml','yaml','active v12',st('ok','一致'),'20:30',W('漂移对账','sm')],
+['2','vmagent','vmagent-1','/opt/mibui/vmagent/scrape.yml','yaml','active v7',st('warn','漂移'),'20:30',W('漂移对账','sm')],
+['3','telegraf（外部载体）','tg-2','/etc/telegraf/telegraf.d/snmp.conf','toml','active v3',st('down','主机不可达'),'20:30',W('漂移对账','sm')],
+['4','categraf','cg-1','/opt/categraf/conf/input.snmp','toml','<span class=mut>尚无 active</span>',st('unknown','待对账（从未下发）'),'—',W('漂移对账','sm')]])}
+<div class="note bd">「尚无 active」为如实状态：生成永远只产生草稿版本，下发/收编确认后才产生 active。</div></div>`+gap('dispatch 配置下发接口显式 501（WP-04 批次二）；公开回滚端点维持 501（自动回滚在 dispatch 批次内以内部订单实现）。');
+
+/* 14 集群部署 */
+P['/cluster-deploy']=()=>ph('集群部署','VictoriaMetrics 集群档位：模板只存参数与拓扑（节点清单/分片数/副本因子/角色分配，凭据零入模板）；按组展开为逐节点部署计划走既有订单链，组内任一节点失败整组不下发；集群级终判=quorum 在线 + 分片覆盖完整 + 副本数达标，任一节点状态未知整组不涂绿。','')+
+`<div class="grid2"><div class="card"><div class="hd">档位预置与模板</div><div class="bd">
+<div class="note">选择集群档位模板</div><span class="seg"><span class="on">3 节点混布</span><span>分层专职</span></span>
+<div class="form" style="margin-top:10px">${fld('模板名（同名多版本共存在账）','<input value="vm-cluster-a">')}${fld('分片数（=storage 角色节点数，自动计）','<input value="3" disabled>')}${fld('副本因子 rf（≤ 分片数）','<input value="2">')}</div>
+<div class="note">节点清单与角色分配（勾选主机 → 按档位勾角色；混布=同机多角色）</div>
+${tbl(['主机','vminsert','vmselect','vmstorage'],[['<input type=checkbox checked style=height:auto> mon-node-1','☑','☑','☑'],['<input type=checkbox checked style=height:auto> edge-node-2','☑','☑','☑'],['<input type=checkbox checked style=height:auto> lab-node-3','☑','☑','☑']])}
+<label class="note" style="display:block;margin-top:8px"><input type=checkbox style=height:auto> 扩容标注：新增 storage 节点后旧数据不自动再平衡；扩容走人工窗口（建档即随档落库）</label>
+<div style="margin-top:8px">${W('建档集群档位模板（建档后立即启用）','pri')}</div><div class="ro">${ro()?'只读角色：建档/下发不可用':''}</div>
+<div class="gap" style="margin-top:8px">注册表集群三件套（vminsert/vmselect/vmstorage）须在组件注册表（seed）后按组下发才可用。</div></div></div>
+<div class="card"><div class="hd">下发与组状态</div><div class="bd"><div class="form">${fld('集群档位模板（enabled）','<select><option>选择模板…</option><option>vm-cluster-a v2</option></select>')}${fld('执行模式','<select><option>dry_run（真预检+只读）</option><option>execute（真实下发）</option></select>')}</div>
+<label class="note" style="display:block"><input type=checkbox style=height:auto> 须先勾选扩容标注确认（④下发确认环节显式标注；未确认 API 422 拦截）</label>
+<div style="margin:8px 0">${W('按组下发（模板展开 → 逐节点计划 → 整组原子建单）','pri')}</div>
+${tbl(['集群组','状态','终判','节点订单'],[['#3 vm-cluster-a',st('ok','已整组下发 3 单'),st('unknown','终判：不涂绿（lab-node-3 未知）'),'#60 #61 #62'],['#2 vm-cluster-b',st('down','规划失败（整组不下发）'),'—','—'],['#1 vm-cluster-a',run('规划中'),'—','—']])}
+<div class="note">逐节点：mon-node-1 ${st('ok')} · edge-node-2 ${st('ok')} · lab-node-3 ${st('unknown')}</div></div></div></div>`;
+
+/* 15 配置生成 */
+P['/config']=()=>{const s=S.cfg;const names=['选组件与版本','选设备','选 MIB 模块','选 OID','测试数据','生成配置'];
+const body=[
+`<div class="card"><div class="hd">① 选生成目标（四目标）与组件版本</div><div class="bd"><div class="grid2">${[['snmp_exporter','生成 snmp.yml（其他抓取引擎 module 闭合的前置产物）'],['vmagent','抓取配置（scrape only）；引用闭合校验要求目标 exporter 实例已有对应模块的 snmp.yml'],['Telegraf','inputs.snmp 采集配置；data_mode push 直写 / pull 被抓'],['Categraf','外部载体配置（conf/input.snmp）；data_mode 二选一']].map((x,i)=>`<label class="card" style="padding:10px;margin:0;cursor:pointer"><input type=radio name=eng ${i==0?'checked':''} style=height:auto> <b>${x[0]}</b><div class="note">${x[1]}</div></label>`).join('')}</div>
+<div style="margin-top:8px">${fld('组件版本（VersionPicker，默认选中默认版，可改）','<select><option>snmp_exporter v0.31.0（默认）</option><option>v0.28.0</option></select>')}</div></div></div>`,
+`<div class="card"><div class="hd">② 选设备</div>${tbl(['选择','设备','纳管状态','生成要件'],[['<input type=checkbox checked style=height:auto>','core-sw-01',st('ok','完成'),st('ok','齐备')],['<input type=checkbox style=height:auto>','agg-sw-03',st('warn','incomplete'),st('ok','齐备')],['<input type=checkbox disabled style=height:auto>','acc-sw-17',st('warn','incomplete'),st('unknown','无凭据绑定 · 缺采集归属（置灰）')],['<input type=checkbox disabled style=height:auto>','new-sw-09',st('warn','incomplete'),st('unknown','缺 snmp_version · 缺采集档')]])}<div class="note bd">置灰口径=生成要件缺失；纳管状态列如实展示，不据此置灰。</div></div>`,
+`<div class="card"><div class="hd">③ 选 MIB 模块</div>${tbl(['选择','模块','对象数','来源'],[['<input type=checkbox checked style=height:auto>','IF-MIB','24','预设种子'],['<input type=checkbox style=height:auto>','HUAWEI-ENTITY-EXTENT-MIB','11','MIB 库 · 已核验'],['<input type=checkbox style=height:auto>','RFC1213-MIB','9','预设种子']])}</div>`,
+`<div class="card"><div class="hd">④ 选 OID（模块×OID 目录 = mibsem 语义登记表投影）</div>${tbl(['选择','OID','类型','单位','回绕','标记'],[['<input type=checkbox checked style=height:auto>','ifHCInOctets','Counter64','bytes','64 位','流量必采'],['<input type=checkbox checked style=height:auto>','ifName','DisplayString','—','—','拓扑合并键'],['<input type=checkbox style=height:auto>','ifInErrors','Counter32','—','32 位','—'],['<input type=checkbox disabled style=height:auto>','ipNetToMediaTable','—','—','—',st('down','黑名单')]])}<div class="note bd">所选设备在他模块的 pending 勾选（生成硬闸）：1 项</div></div>`,
+`<div class="card"><div class="hd">⑤ 测试数据（硬闸：OID 未在真设备上实测出值不许进生成）<span class="r">${W('逐 cell 实测','sm pri')}</span></div>${tbl(['设备 \\ OID','ifHCInOctets','ifName','ifInErrors'],[['core-sw-01',st('ok','98123331'),st('ok','10GE1/0/1'),st('down','超时/不可达')]])}
+<div class="bd"><div class="note">失败六分类：超时/不可达 · 无此对象 · 凭据认证失败 · 视图无数据/空子树 · 响应过大（PDU 超限）· 计数器异常（禁把超时冒充认证失败）</div>
+<label class="note"><input type=checkbox style=height:auto> 带病 OID 默认剔除；坚持保留 ifInErrors 须显式确认，并以 source_ref=user 留痕（实测明细在审计 device_oid 可回查）</label><div class="note">已落选择集行数：2</div></div></div>`,
+`<div class="card"><div class="hd">⑥ 生成配置（生成即落草稿，不直达 active）<span class="r">${W('生成 draft','sm pri')}${W('巡检','sm')}</span></div><div class="bd">
+<div class="grid2"><div>${tbl(['校验项','结论'],[['pending 拦截',st('ok','通过')],['黑名单拦截',st('ok','通过')],['缺实例拦截',st('ok','通过')],['v3 待验证拦截',st('warn','1 型号待验证 · 标红禁止下发')]])}</div>
+<div>${tbl(['开销账 module','请求量估算/轮'],[['if_mib','~42 PDU'],['huawei_entity','~11 PDU']])}</div></div>
+<div class="note">module 粒度 diff（含删除 OID 显形 + 样本差，不许只报新增）</div>
+<div class="code"><span class="del">-      - name: ifInErrors          # 删除 OID · 样本差 -48/轮</span>
+<span class="add">+      - name: ifHCInOctets</span>
+<span class="add">+        oid: 1.3.6.1.2.1.31.1.1.1.6</span>
+       lookups: [{labels: [ifIndex], labelname: ifName}]
+     auth:
+       community: <span class="cr">cred://snmp-v2c-ro#community</span>   # 生成物只写 cred:// 引用，零明文</div>
+<div style="margin-top:8px;display:flex;gap:6px">${B('去部署中心下发','',"go('/deploy-center')")}<span class="mut">本页无直接下发入口；下发走部署中心既有 dispatch 通道</span></div></div></div>`][s-1];
+return ph('配置生成','六步向导：选组件 → 选设备 → 选 MIB → 选 OID → 测试数据 → 生成配置。snmp_exporter snmp.yml / vmagent 抓取 / Telegraf / Categraf 四目标；生成物只写 cred:// 引用零明文；配置版本经 config_versions 幂等落版本，永不直达 active。','')+
+`<div class="steps">${names.map((n,i)=>`<div class="step ${i+1===s?'on':i+1<s?'done':''} ${i===4&&s<5?'':''}" onclick="S.cfg=${i+1};render()"><div class="k">STEP ${i+1}${i===4?' · 硬闸':''}</div>${n}</div>`).join('')}</div>${body}
+<div class="foot">${B('上一步','',`S.cfg=Math.max(1,S.cfg-1);render()`)}${B('下一步','pri',`S.cfg=Math.min(6,S.cfg+1);render()`)}</div>`+gap('草稿编辑 / validate / 收编写侧接口与 WP-06 线对接，完工后接入；标量自动补 .0 规则待 R1 修复批次。')};
+
+/* 16 模板资产 */
+P['/templates']=()=>ph('模板资产','设备配置模板登记 + 启用/停用 + 查看原文 + 改版 + 变量登记。模板只登记不渲染（014.2 硬门禁）：本页无任何渲染/预览产物入口；改版/启用翻位=新版本行（版本单调递增，旧行保留）。',`${W('登记模板','pri','tplForm()')}${W('登记变量','','varForm()')}${B('刷新')}`)+
+(ro()?'<div class="gap">只读账号（viewer）：模板/变量写操作 403（API 层拦截），仅可列表筛选与查看模板原文。</div>':'')+
+`<div class="card"><div class="hd">模板账（同名多版本共存在账）<span class="r"><select><option>全部状态</option><option>启用</option><option>停用</option></select><select><option>全部厂商</option><option>huawei</option><option>h3c</option></select></span></div>${tbl(['名称','类别（五类封顶）','引擎','适用型号','版本','状态','更新','操作'],[
+['snmp-base','snmp_enable','jinja2（一期单值）','通用','v3',st('ok','启用'),'11-20',`${B('查看','sm','tplView()')} ${W('改版','sm','tplForm(1)')} ${W('停用','sm')} ${W('软删','sm danger',"modal('软删模板「snmp-base」','登记行保留可回查，列表不再显示。','确认软删','danger')")}`],
+['trap-target','trap_target','jinja2','Huawei CE68xx','v1',st('unknown','停用'),'11-12',`${B('查看','sm','tplView()')} ${W('改版','sm','tplForm(1)')} ${W('启用','sm')} ${W('软删','sm danger')}`],
+['snmp-base','snmp_enable','jinja2','通用','v2 '+tag('历史行'),st('unknown','停用'),'11-10',B('查看','sm','tplView()')]])}</div>
+<div class="card"><div class="hd">变量账（四级作用域 target）</div>${tbl(['变量键 var_key','作用域','引用对象','取值 / 凭据引用','敏感','说明','操作'],[
+['trap_host','global','—','10.0.1.11','否','Trap 接收地址',`${W('更新','sm')} ${W('软删','sm danger')}`],
+['snmp_community','device_group','核心','cred://snmp-v2c-ro#community','是（掩码）','只存引用键，后端即掩码',`${W('更新','sm')} ${W('软删','sm danger')}`],
+['location','device','core-sw-01','"IDC-A-3F"','否','—',`${W('更新','sm')} ${W('软删','sm danger')}`],
+['contact','template','snmp-base','"noc@corp"','否','—',`${W('更新','sm')} ${W('软删','sm danger')}`]])}</div>`+gap('渲染管线 + 厂商组合登记归 WP-11；五类封顶（越界 400）。');
+window.tplView=()=>drawer('模板原文：snmp-base v3',`<div class="code">snmp-agent
+snmp-agent sys-info version v2c v3
+snmp-agent community read {{ snmp_community }}
+snmp-agent target-host trap address udp-domain {{ trap_host }}</div><div class="note">只登记不渲染：无预览产物入口。</div>`);
+window.tplForm=e=>modal(e?'模板改版（提交落新版本行）':'登记模板',`<div class="form">${fld('名称','<input>')}${fld('类别（五类封顶）','<select><option>snmp_enable</option><option>trap_target</option><option>acl</option><option>syslog</option><option>ntp</option></select>')}${fld('引擎（一期单值）','<select><option>jinja2</option></select>')}${fld('适用型号','<input placeholder="通用">')}<label class="fld full">模板原文<textarea rows=6></textarea></label></div>`,e?'提交改版':'登记模板');
+window.varForm=()=>modal('登记变量',`<div class="form">${fld('变量键 var_key *','<input>')}${fld('作用域','<select><option>global</option><option>device_group</option><option>device</option><option>template</option></select>')}${fld('引用对象','<input>')}${fld('凭据引用（credential_id）','<select><option>（无）</option><option>snmp-v2c-ro</option></select>')}<label class="fld full">取值（JSON）<input></label></div><div class="note">固定配对规则（后端 repo 层为权威闸，前端同规则预检）；credential_id 只存引用，明文永不回显。</div>`,'登记变量');
+
+/* 17 MIB / OID */
+P['/mib']=()=>{const mod=q().params.get('module')||'IF-MIB';return ph('MIB / OID','包按厂商登记 + 三项编译校验（语法 / IMPORTS 完整性 / 对象定义可解析）——失败包如实呈现明细且对 OID 树不可见；树只投影已核验包与预设种子；单点实测走设备档案凭据（禁手填），黑名单由后端拦截。',`${W('上传 MIB 包','pri','mibUp()')}${B('刷新')}`)+
+(ro()?'<div class="gap">只读账号（viewer）：MIB 包上传 403（API 层拦截）</div>':'')+
+`<div class="card"><div class="hd">包登记账（编译核验通过才可用）<span class="r"><input placeholder="搜索 MIB 包"></span></div>${tbl(['包名','编译状态','对象数','来源','适用型号','登记时间','明细'],[
+['IF-MIB（预设种子）',st('ok','三项全过'),'24','RFC 2863','通用','—','—'],
+['huawei-ce-mib v8.2',st('ok','三项全过'),'1,182','厂商发布 V200R022','CE68xx','11-18','—'],
+['acme-sw-mib v1',st('down','校验未过（对树不可见）'),'—','上传','—','11-21',`<a onclick="mibFail()">展开</a>`]])}</div>
+<div class="grid2"><div class="card"><div class="hd">OID 树：${mod}<span class="r"><select onchange="go('/mib?module='+this.value)">${['IF-MIB','RFC1213-MIB','HUAWEI-ENTITY-EXTENT-MIB'].map(m=>`<option ${m===mod?'selected':''}>${m}</option>`).join('')}</select></span></div><div class="bd tree">
+<div style="--d:0">▾ interfaces (1.3.6.1.2.1.2)</div><div style="--d:1">▾ ifTable ${tag('表')} INDEX ifIndex</div>
+<div style="--d:2" onclick="oidSel('ifDescr')">☐ ifDescr ${tag('标量列')}</div><div style="--d:2" onclick="oidSel('ifInErrors')">☑ ifInErrors ${tag('Counter32')}</div>
+<div style="--d:0">▾ ifMIB (1.3.6.1.2.1.31)</div><div style="--d:1" onclick="oidSel('ifHCInOctets')">☑ ifHCInOctets ${tag('Counter64')} <span class="b ok"><i>●</i>已勾选</span></div>
+<div style="--d:1" onclick="oidSel('ifName')">☑ ifName ${tag('DisplayString')}</div><div style="--d:1">☐ linkDown ${tag('通知')}</div>
+<div style="--d:1">☐ ipNetToMediaTable <span class="b down"><i>■</i>黑名单</span></div><div style="--d:1">☐ ifCompliance ${tag('合规')}</div></div></div>
+<div class="card"><div class="hd">节点：ifHCInOctets</div><div class="bd"><div class="kv"><span class="k">OID</span><span class="mono">1.3.6.1.2.1.31.1.1.1.6</span><span class="k">类型 / 语法</span><span>Counter64</span><span class="k">指标语义</span><span>bytes · 64 位回绕 · rate()</span><span class="k">出处 / 核验</span><span>IF-MIB · 预设种子</span></div>
+<div style="display:flex;gap:6px;margin:8px 0">${fld('实测设备（走设备档案凭据）','<select><option>core-sw-01</option></select>')}${W('实测','sm pri',"toast('实测：98123331（GET 成功）')")}</div>
+<div class="note">PromQL 预览（选一个 MIB 量自动配）</div><div class="code">sum by (instance, ifName) (
+  rate(ifHCInOctets{job="snmp_if_mib"}[5m]) * 8
+)</div><div style="display:flex;gap:6px;margin-top:6px">${fld('Grafana 文件夹','<select><option>SNMP / 接口</option></select>')}${W('下发 Grafana 面板','pri')}</div></div></div></div>`};
+window.oidSel=n=>toast('已切换节点：'+n);
+window.mibUp=()=>modal('上传 MIB 包（升级=新版本重新上传，旧版保留）',`<div class="form">${fld('包名 *','<input placeholder="如 acme-sw-mib">')}${fld('厂商','<input>')}${fld('来源（登记）','<input placeholder="厂商发布渠道/版本">')}${fld('适用固件','<input>')}<label class="fld full">文件 *（可多份）<input type=file multiple></label></div>`,'上传并编译校验');
+
+/* 18 MIB 库 */
+P['/mib-library']=()=>ph('MIB 库','四区同页：品牌分类树 / 包列表 / 文件与解析状态 / OID 树。品牌受控字典（归属以 MIB 文本内企业号段核验为准：华为 2011 / 华三 25506 / 思科 9 等，文件夹名只作线索）；扫描根登记制 + 两段式入库（扫描=预览+staging 登记，确认=编译入库）；zip 品牌包导入（坏包整包拒绝留痕）。',`${W('文件导入（多选 / zip 品牌包）','pri')}${W('扫描来源','',"modal('扫描来源（两段式）','<p>扫描根：/srv/mibs/vendor（已登记）</p><p>扫描只出预览并登记 staging；确认后才编译入库。</p><table><tr><td>新增 42 文件</td><td>品牌核验：华为 38 · 未归类 4</td></tr></table>','确认入库')")}`)+
+stats([['源 MIB 文件','634'],['RFC 种子','12','LLDP MIB 缺口如实登记'],['可用包','27'],['校验未过','3'],['未归类桶','4']])+
+`<div class="bar">${fld('搜索（包名 / 版本 / 厂商 / 品牌键）','<input style="width:360px" placeholder="如 if / V200R / huawei…">')}</div>
+<div style="display:grid;grid-template-columns:200px 360px 1fr;gap:10px">
+<div class="card"><div class="hd">品牌分类</div><div class="bd tree">${['全部 (34)','华为 huawei (12)','华三 h3c (6)','思科 cisco (5)','瞻博 juniper (2)','标准 MIB (5)','未归类 (4)'].map((b,i)=>`<div style="--d:0;${i==1?'color:#7FB0FF':''}">${b}</div>`).join('')}</div></div>
+<div class="card"><div class="hd">版本包（华为）</div>${tbl(['包','状态','来源','操作'],[['CE68xx V200R022',st('ok','可用'),tag('扫描入库'),W('停用','sm')],['S5700 V200R019',st('ok','可用'),tag('上传'),W('停用','sm')],['AR V300R003',st('down','校验未过'),tag('上传'),'—'],['NE40E V800',st('unknown','已停用'),tag('预设'),W('启用','sm')]])}<div class="note bd">停用包对 OID 树与生成引擎不可见</div></div>
+<div class="card"><div class="hd">包详情与文件：CE68xx V200R022 <span class="r">${st('ok','账实一致')}</span></div><div class="bd"><div class="kv"><span class="k">品牌</span><span>华为（企业号段 2011 核验）</span><span class="k">manifest</span><span>${st('ok','账实一致')}（其他包可能：对账不符 / 无 manifest 隔离老登记）</span></div>
+${tbl(['文件','解析','符号','来源行'],[['HUAWEI-MIB.mib',st('ok','已解析'),'312','—'],['HUAWEI-ENTITY-EXTENT-MIB.mib',st('ok','已解析'),'211','—'],['HUAWEI-XQOS-MIB.mib',st('down','待核/未过'),'—','行 1022：缺 IMPORTS HUAWEI-TC-MIB']])}
+<div class="note">OID 树（标量实例后缀 .0 恒在、表含 INDEX 逐段）：<a onclick="toast('树构建中…')">OID 树：HUAWEI-ENTITY-EXTENT-MIB</a></div>
+<div class="tree"><div style="--d:0">▾ hwEntityExtentMIB</div><div style="--d:1">hwEntityCpuUsage.0 ${tag('Integer32')}</div><div style="--d:1">hwEntityStateTable INDEX entPhysicalIndex</div></div></div></div></div>`;
+
+/* 19 任务中心 */
+P['/tasks']=()=>ph('任务中心','部署 / 配置下发 / 设备批量动作同列表可见、可取消；取消后状态落「已取消」且执行器真停 · 进度直播见任务详情。',B('刷新'))+
+`<div class="bar">${fld('搜索','<input placeholder="搜索任务标题">')}${fld('状态过滤','<select><option>全部状态</option><option>排队中</option><option>执行中</option><option>成功</option><option>部分成功</option><option>失败</option><option>已取消</option></select>')}${fld('类型过滤','<select><option>全部类型</option><option>部署</option><option>配置下发</option><option>实测</option><option>批量实测</option><option>备份</option><option>恢复</option><option>装机引导</option><option>拓扑导入</option><option>健康检查</option><option>设备批量动作</option><option>主机安装 Docker</option></select>')}<span class="b run" style="align-self:center"><i>◐</i>存在在跑任务：列表每 5s 自动刷新（进度直播在详情页）</span></div>
+<div class="card">${tbl(['#','类型','标题','状态','进度','发起人','开始','结束','详情'],[
+['59',tag('部署'),'install vmagent+VM @ mon-node-1',run('执行中'),'<span class=mono>2/6</span>','admin','20:52','—','<a onclick="go(\'/tasks/59\')">详情</a>'],
+['61',tag('设备批量动作'),'连通测试 × 2',run('排队中'),'<span class=mono>0/2</span>','ops1','20:55','—','<a onclick="go(\'/tasks/61\')">详情</a>'],
+['58',tag('部署'),'install grafana @ edge-node-2',st('down','失败'),'<span class=mono>3/6</span>','admin','20:40','20:41','<a onclick="go(\'/tasks/58\')">详情</a>'],
+['51',tag('配置下发'),'vmagent scrape v7',st('warn','部分成功'),'<span class=mono>2/3</span>','ops1','11-20','11-20','<a>详情</a>'],
+['47',tag('主机安装 Docker'),'edge-node-2',st('unknown','已取消（用户取消）'),'<span class=mono>1/4</span>','admin','11-19','11-19','<a>详情</a>'],
+['44',tag('部署'),'upgrade VM v1.102',st('ok','成功'),'<span class=mono>6/6</span>','admin','11-18','11-18','<a>详情</a>']])}</div>`+pager('共 61 条 · 第 1 / 4 页')+`<div class="note">任务行由执行引擎入队装配；终态兜底：执行器进程重启时启动对账将遗留排队中/执行中任务如实判终态。存量子订单不回填任务行，仍可在部署中心查看。取消入口在任务详情页（operator/admin）。</div>`;
+
+/* 20 任务详情 */
+P['/tasks/:id']=(id)=>{const can=S.role!=='viewer';return `<div class="ph"><div><a onclick="go('/tasks')">← 返回任务中心</a><h2 style="margin-top:4px">任务 #${id} · install vmagent+VM @ mon-node-1 ${run('执行中')}</h2></div><div class="acts">${B('刷新')}<button class="btn danger" ${can?'':'disabled title="仅 operator/admin"'} onclick="cancelTask()">取消任务</button></div></div>
+<div class="grid3"><div class="card"><div class="hd">任务档案</div><div class="bd"><div class="kv"><span class="k">类型</span><span>部署</span><span class="k">幂等键</span><span class="mono">a91f3c…e07</span><span class="k">发起人</span><span>admin</span><span class="k">建 / 起 / 止</span><span class="mono">20:52:01 / 20:52:03 / —</span><span class="k">心跳</span><span class="mono">20:58:10</span><span class="k">关联订单</span><span><a onclick="go('/deploy-center')">订单 #${id}</a> · 配置版本 v31</span></div></div></div>
+<div class="card"><div class="hd">步骤统计</div><div class="bd">${stats([['成功','2'],['执行中','1'],['待执行','3'],['跳过（设计性）','0']])}</div></div>
+<div class="card"><div class="hd">进度事件流 <span class="r">${st('ok','直播 · 已连接')}</span></div><div class="bd" style="max-height:200px;overflow:auto;font-size:12px">
+<div class="mono">20:58:10 #14 步骤 投递产物 · 进度 62%</div><div class="mono">20:58:02 #13 预检 6/6 真值通过</div><div class="mono">20:52:03 #2 任务起跑</div>
+<div class="note">事件源=task_events（seq 单调递增）；断线自动重连按 last_seq 补拉（服务端回放 seq &gt; last_seq）——禁前端轮询全量。断线时显示 ${st('warn','断线重连中')}，done 终局自停并显示「事件流已收口 · 终态历史」。</div></div></div></div>
+<div class="card"><div class="hd">步骤明细（关联订单步骤视图）</div>${tbl(['#','主机','步骤','状态','进度','检查点','说明'],[
+['1','mon-node-1','预检（六项）',st('ok','成功'),'100%','20:52:40','通道+指纹/磁盘80/90/端口/时钟60s/并发/docker 在位'],
+['2','mon-node-1','投递产物',run('执行中'),'62%','—','临时文件 + 原子改名；退避 5s→15s→45s'],
+['3','mon-node-1','sudo 白名单启动',tag('待执行'),'—','—',''],
+['4','mon-node-1','健康检查',tag('待执行'),'—','—',''],
+['5','mon-node-1','终判',tag('待执行'),'—','—','含自动回滚/回滚收口/双败挂起如实呈现'],
+['6','mon-node-1','实例回写',tag('待执行'),'—','—','']])}</div>`};
+
+/* 21 采集质量 */
+P['/quality']=()=>ph('采集质量','数据只来自 health_observations 最近一轮四源合成的投影（静默设备/静默实例/数据新鲜度/缺失 series），本页不另起判定、不编数据。无合成记录或加载报错时，绝不用绿色或「正常」表示未知状态。',`${B('刷新')}${W('运行一轮四源合成','pri',"toast('四源合成已运行（computed_at=20:59:01，可达：VM 是）')")}`)+
+stats([['观测节点总数','25','消费最近一轮四源合成'],['静默设备','2','源四数据新鲜度 down'],['静默组件实例','1','源一已部署且源三数据面 down'],['缺失 Series 选择器','3','合成取证 samples=0'],['合成时刻','20:58','可达：VM 是']])+
+`<div class="card"><div class="hd">静默设备清单（源四数据新鲜度 down：超阈值无样本=静默）<span class="r"><input placeholder="搜索静默设备 / 证据"></span></div>${tbl(['设备 ID','设备','采集周期','最近样本','状态','证据注记（四源合成原文）','详情'],[
+['3','acc-sw-17','60s','11-22 18:01',st('down'),'freshness: last_sample 2h57m > 3×interval','<a onclick="drawer(\'判定来源与证据\',\'<div class=kv><span class=k>设备 ID / 节点 ID</span><span>3 / dev:3</span><span class=k>源四状态</span><span>down</span><span class=k>采集周期</span><span>60s</span><span class=k>最近样本</span><span>11-22 18:01</span></div>\')">查看</a>'],
+['99','<span class=mut>（档案缺失，节点悬空如实呈现）</span>','60s','<span class=mut>无样本</span>',st('down'),'freshness: no samples','<a>查看</a>']])}</div>
+<div class="grid2"><div class="card"><div class="hd">静默组件实例</div>${tbl(['实例 ID','组件','主机 ID','状态','证据'],[['12','telegraf','2',st('down'),'deployed=1, up=0']])}</div>
+<div class="card"><div class="hd">缺失 Series 选择器</div>${tbl(['对象','缺失选择器','状态'],[['dev:1','ifHCInOctets{instance="10.0.0.1"}',st('warn','samples=0')],['dev:2','sysUpTime',st('unknown','查询失败，状态未知')]])}</div></div>
+<div class="gap">空态口径：尚无四源合成记录时整页显示 ${st('unknown','质量状态未知（暂不可判）')}，本页禁在无观测时编造清单；可点击右上「运行一轮四源合成」生成首轮观测（只读角色提示：请管理员或操作员运行）。</div>`;
+
+/* 22 日志 */
+P['/logs']=()=>ph('日志检索','范围 = 平台自身日志（platform）+ 部署订单步骤日志（deploy）+ 任务事件/终态（task）三源投影；游标分页（keyset，禁 offset）。',B('刷新'))+
+stats([['平台日志命中 (platform)','1,204'],['部署步骤命中 (deploy)','318'],['任务事件命中 (task)','96'],['窗内最近数据时间','20:58:10']])+
+qbar(`${fld('时间范围','<select><option>近 1 小时</option><option>近 24 小时</option><option>近 7 天</option><option>自定义（≤90天）</option></select>')}${fld('级别过滤','<select><option>全部级别</option><option>warn 及以上</option><option>仅 error</option></select>')}${fld('来源（多选，空=全选）','<span style="display:flex;gap:8px;height:28px;align-items:center;color:var(--text)"><label><input type=checkbox checked style=height:auto> 平台</label><label><input type=checkbox checked style=height:auto> 部署</label><label><input type=checkbox checked style=height:auto> 任务</label></span>')}${fld('关键字（空格分词 AND）','<input placeholder="如 SSH 超时" style="width:200px">')}${fld('每页条数','<select><option>50</option><option>100</option><option>200</option><option>500</option></select>')}`)+
+`<div class="gap" style="border-color:rgba(234,179,8,.5)">${st('warn','扫描量触顶（如实截断）')} 时间窗内投影源超出扫描护栏（platform≤200k），结果可能不全，请收窄时间窗或增加关键字。</div>
+<div class="card">${tbl(['时间','级别','来源','内容','详情'],[
+['20:58:10.231',st('down','error'),tag('deploy'),'订单 #58 步骤 3 sudo 白名单拒绝：systemctl restart grafana',`<a onclick="logRow()">查看</a>`],
+['20:57:44.002',st('warn','warn'),tag('platform'),'SSH 超时 edge-node-2:22 (5s)，进入退避 15s','<a onclick="logRow()">查看</a>'],
+['20:55:01.118','<span class="b tag">info</span>',tag('task'),'任务 #61 入队：设备批量动作 连通测试 ×2','<a onclick="logRow()">查看</a>'],
+['20:52:03.540','<span class="b tag">info</span>',tag('platform'),'POST /api/deploy-orders 201 (82ms)','<a onclick="logRow()">查看</a>']])}</div>`+pager('第 1 页 · 本页 4 条 · 游标分页（keyset，禁 offset）')+gap('设备 syslog 月分库全链（FTS5）归属 WP 后续批次，本页如实列为缺口，不设假入口；设备 syslog 不在 L1 检索范围。');
+window.logRow=()=>drawer('日志详情',`<div class="kv"><span class="k">精确时刻</span><span class="mono">2026-11-22 20:58:10.231 CST</span><span class="k">级别</span><span>error</span><span class="k">来源</span><span>deploy</span><span class="k">关联对象</span><span><a onclick="go('/tasks/58');closeDrawer()">订单 #58 / 任务 #58</a></span><span class="k">请求 ID</span><span class="mono">req-7f3a91c2</span></div><div class="code" style="margin-top:8px">sudo: command not allowed by whitelist: systemctl restart grafana</div>`);
+
+
+window.newAcct=()=>modal('新建账号',`<div class=form>${fld('用户名','<input>')}${fld('角色','<select><option>管理员</option><option>操作员</option><option>只读</option></select>')}${fld('口令（≥8）','<input type=password>')}${fld('确认口令','<input type=password>')}</div>`,'创建');
+window.grpMgr=()=>drawer('分组管理',`${tbl(['分组','成员数','操作'],[['核心','2',B('改名','sm')],['汇聚','1',B('改名','sm')]])}<div style=margin-top:8px>${W('新建分组','pri')}</div><div class=note>引用分组即引用当前成员</div>`);
+window.cancelTask=()=>modal('取消任务（执行器真停）',`${fld('取消原因（可空；将随审计与事件流留痕）','<input style=width:100%>')}<p class=mut>在途通道操作中止、未起跑步骤不执行、不触发自动回滚。</p>`,'确认取消任务','danger');
+window.mibFail=()=>drawer('失败明细：acme-sw-mib',tbl(['检查','文件','行','符号 / 模块','说明'],[['IMPORTS','ACME-SW.mib','12','ACME-TC','缺 IMPORTS 依赖模块'],['TC','ACME-SW.mib','88','AcmePortType','未定义 TEXTUAL-CONVENTION']]));
+/* ============ 路由 ============ */
+function render(){closeDrawer();const {path}=q();
+ if(!S.setupDone&&path!=='/setup'){go('/setup');return}
+ if(path==='/login'||path==='/setup'){$('#root').innerHTML=P[path]();return}
+ if(!S.loggedIn){go('/login?next='+encodeURIComponent(path));return}
+ let m;let html;
+ if(m=path.match(/^\/hosts\/(\d+)$/))html=P['/hosts/:id'](m[1]);
+ else if(m=path.match(/^\/tasks\/(\d+)$/))html=P['/tasks/:id'](m[1]);
+ else if(P[path])html=P[path]();else{go('/');return}
+ $('#root').innerHTML=shell(path,html);
+}
+window.addEventListener('hashchange',render);
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='k'){e.preventDefault();const s=$('.search');s&&s.focus()}if(e.key==='Escape'){closeDrawer();closeModal()}});
+document.addEventListener('click',e=>{if(!e.target.closest('.user')){const m=$('#umenu');m&&m.classList.remove('show')}});
+render();
+</script>
+</body>
+</html>

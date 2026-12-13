@@ -508,7 +508,7 @@ export const zh = {
   'cm.drift.in_sync': '一致',
   'cm.drift.drifted': '已漂移',
   'cm.drift.host_unreachable': '主机不可达',
-  'cm.drift.never_dispatched': '未知',
+  'cm.drift.never_dispatched': '从未下发',
   'cm.drift.unmanaged': '未纳管',
   'cm.health.ok': '正常',
   'cm.health.warn': '警告',

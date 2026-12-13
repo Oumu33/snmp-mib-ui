@@ -32,6 +32,19 @@ func TestBuildGroupPanelRecipes(t *testing.T) {
 	if !strings.Contains(top.PromQL, "topk(8") || !strings.Contains(top.PromQL, "device_name") {
 		t.Fatalf("TopN 应按 device_name 分组取前 8：%s", top.PromQL)
 	}
+	// 基准对齐：流量 Top10 分方向、趋势镜像负值下行。
+	tin, _ := BuildGroupPanel("snmp_top_traffic", nil)
+	tout, _ := BuildGroupPanel("snmp_top_traffic_out", nil)
+	if !strings.Contains(tin.PromQL, "topk(10") || !strings.Contains(tin.PromQL, "ifHCInOctets") || strings.Contains(tin.PromQL, "ifHCOutOctets") {
+		t.Fatalf("上行 Top10 应只含入向：%s", tin.PromQL)
+	}
+	if !strings.Contains(tout.PromQL, "topk(10") || !strings.Contains(tout.PromQL, "ifHCOutOctets") || strings.Contains(tout.PromQL, "ifHCInOctets") {
+		t.Fatalf("下行 Top10 应只含出向：%s", tout.PromQL)
+	}
+	trend, _ := BuildGroupPanel("snmp_fleet_trend", nil)
+	if !strings.HasPrefix(trend.ExtraExpr, "-sum(rate(ifHCOutOctets") || trend.Legend != "上行" || trend.ExtraLegend != "下行" {
+		t.Fatalf("趋势应镜像双向：%+v", trend)
+	}
 	tbl, _ := BuildGroupPanel("snmp_device_table_in", nil)
 	if tbl.Kind != KindTable || tbl.LinkField != "device_name" || !strings.Contains(tbl.LinkURL, "var-device=") {
 		t.Fatalf("清单表应带下钻链接：%+v", tbl)
@@ -63,5 +76,26 @@ func TestStateSetAndTemplateMatcher(t *testing.T) {
 	dspec, _ := BuildPanel("ifHCInOctets", 12, 60)
 	if dspec.PromQL != `rate(ifHCInOctets{device_id="12"}[4m]) * 8` {
 		t.Fatalf("设备形态查询漂移：%s", dspec.PromQL)
+	}
+}
+
+func TestPingAndVarChainAndWindow(t *testing.T) {
+	ping, err := BuildGroupPanel("snmp_ping_table", nil)
+	if err != nil || ping.Kind != KindTable || len(ping.Thresholds) != 2 {
+		t.Fatalf("PING 配方应表格+红绿阈值: %+v %v", ping, err)
+	}
+	chain := DefaultVarChain()
+	if len(chain) != 5 || chain[0].Name != "region" || chain[4].Name != "index" {
+		t.Fatalf("变量链应五级区域→接口: %+v", chain)
+	}
+	SetDashboardWindow(true)
+	d := BuildDashboard("t", "u", "ds", 39, nil)
+	if d["time"].(map[string]any)["from"] != "now-15m" {
+		t.Fatalf("单机短窗应 15m: %v", d["time"])
+	}
+	SetDashboardWindow(false)
+	d = BuildDashboard("t", "u", "ds", 39, nil)
+	if d["time"].(map[string]any)["from"] != "now-3h" {
+		t.Fatalf("总览长窗应 3h: %v", d["time"])
 	}
 }

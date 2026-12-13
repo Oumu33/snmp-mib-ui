@@ -92,6 +92,9 @@ var (
 	reMem      = regexp.MustCompile(`(?i)(mem|ram)`)
 	reTemp     = regexp.MustCompile(`(?i)(temp|thermal)`)
 	reStorage  = regexp.MustCompile(`(?i)(storage|disk|filesystem|fs_|volume)`)
+	reIfaceUtil = regexp.MustCompile(`(?i)(if.*util|util.*if|interface.*usage|bandwidth.*util)`)
+	reOptical  = regexp.MustCompile(`(?i)(optical|rxpower|txpower|光功率|光模块)`)
+	reFan      = regexp.MustCompile(`(?i)(fan|风扇)`)
 )
 
 // mibUnitToGrafana MIB UNITS → Grafana unit id（未识别回 short，原文在面板说明里保留）。
@@ -198,22 +201,30 @@ func Classify(m MetricInfo) Classified {
 	return c
 }
 
-// thresholdsFor 最佳实践阈值：CPU>80%、内存>85%、温度>60°C、存储>85%；其余不设阈值。
+// thresholdsFor 最佳实践阈值（黄/红两档）：CPU 70/85、内存 75/90、存储 75/90、
+// 接口利用率 70/90、温度 50/65°C、光功率过低告警（dBm 越低越差，阈值步进按
+// Grafana 绝对步进语义：<-12 红、-12~-8 黄、>-8 绿——步进首档无值=红）；
+// 其余不设阈值，不编造。
 func thresholdsFor(m MetricInfo, c Classified) []Threshold {
 	text := m.Name + " " + m.Table + " " + m.SemanticEn
+	if c.Unit == "dBm" || reOptical.MatchString(text) {
+		return []Threshold{{Value: -12, Color: "orange"}, {Value: -8, Color: "green"}}
+	}
 	if c.Unit == "celsius" || (c.Nature != NatureStatus && reTemp.MatchString(text)) {
-		return []Threshold{{Value: 60, Color: "red"}}
+		return []Threshold{{Value: 50, Color: "orange"}, {Value: 65, Color: "red"}}
 	}
 	if c.Nature != NaturePercent {
 		return nil
 	}
 	switch {
+	case reIfaceUtil.MatchString(text):
+		return []Threshold{{Value: 70, Color: "orange"}, {Value: 90, Color: "red"}}
 	case reCPU.MatchString(text):
-		return []Threshold{{Value: 80, Color: "red"}}
+		return []Threshold{{Value: 70, Color: "orange"}, {Value: 85, Color: "red"}}
 	case reStorage.MatchString(text):
-		return []Threshold{{Value: 85, Color: "red"}}
+		return []Threshold{{Value: 75, Color: "orange"}, {Value: 90, Color: "red"}}
 	case reMem.MatchString(text):
-		return []Threshold{{Value: 85, Color: "red"}}
+		return []Threshold{{Value: 75, Color: "orange"}, {Value: 90, Color: "red"}}
 	}
 	return nil
 }

@@ -758,6 +758,46 @@ func (s *Server) createInstallOrder(c *gin.Context, u *model.UserAuth, req *crea
 		}
 		configs[key] = ref
 	}
+	// 无配置自动落模板默认版（2026-12-11 categraf/promtail 实锤）：API 直建单不经向导
+	// 配置步时 configs 为空，容器将跑镜像自带默认配置（categraf writer 指 127.0.0.1:17000
+	// 死地址、promtail 指 loki:3100 解析不了）且探活必挂。凡有平台模板登记且本单未携
+	// 配置的组件，按所选主机渲染模板默认版落版并携入本单（与向导配置步同口径）。
+	for _, key := range resolved.OrderKeys {
+		if _, has := configs[key]; has {
+			continue
+		}
+		desc, ok := wizardDescriptorOf(key)
+		if !ok || desc.Render == nil {
+			continue
+		}
+		tid, terr := s.DB.EnsureConfigTarget(nil, model.ConfigTargetCarrierDeployPlan, desc.FileName, desc.Format)
+		if terr != nil {
+			errBody(c, http.StatusInternalServerError, "db_error", terr.Error(), nil)
+			return
+		}
+		hosts := make([]wizardTplHost, 0, len(resolved.Hosts))
+		for _, h := range resolved.Hosts {
+			hosts = append(hosts, wizardTplHost{Name: h.Name, IP: h.MgmtIP})
+		}
+		credID := int64(0)
+		if len(resolved.Hosts) > 0 {
+			credID = s.wizardWriteCredID(resolved.Hosts[0].ID)
+		}
+		content := desc.Render(wizardTplCtx{Key: key, DeployRoot: s.Deploy.DeployRoot(), Hosts: hosts, PlanHash: resolved.PlanHash, WriteCredID: credID})
+		vr, _ := json.Marshal(map[string]any{
+			"engine": desc.Engine,
+			"artifact": map[string]any{
+				"engine": desc.Engine, "credential_bearing": strings.Contains(content, "cred://"), "wizard_template": true,
+			},
+			"wizard_template": map[string]any{"component_key": key, "plan_hash": resolved.PlanHash, "auto_default": true},
+		})
+		vid, _, cerr := s.DB.CreateGeneratedVersion(tid, content, "wizard-template", nil, vr, &u.ID, actorOf(u))
+		if cerr != nil {
+			errBody(c, http.StatusInternalServerError, "db_error", cerr.Error(), nil)
+			return
+		}
+		configs[key] = model.ConfigPayloadRef{ConfigVersionID: vid, CredentialBearing: strings.Contains(content, "cred://")}
+	}
 	//  插件配置随单送达：docker 安装单携 categraf 实例时自动携入该实例锚定的
 	// 已生成 snmp.toml 版本（与 config.toml 同单落盘挂载；无已生成版本=零携入行为不变）。
 	// 随单引用进计划哈希——同主机不同插件版本=不同计划，幂等回放不串单。

@@ -62,6 +62,7 @@ export default function GraphPage() {
   const [error, setError] = useState<string | null>(null);
   const [drill, setDrill] = useState(() => readDrillContext(window.location.search));
   const [refreshTick, setRefreshTick] = useState(0);
+  const [abnormalOnly, setAbnormalOnly] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const graphRef = useRef<Graph | null>(null);
   // H19 加固：openDrill 随 drill 状态每次点击都换身份，若进渲染 effect 依赖，
@@ -183,40 +184,50 @@ export default function GraphPage() {
     const hostNodeById = new Map<number, (typeof data.nodes)[number]>();
     for (const n of data.nodes) if (n.kind === 'host') hostNodeById.set(n.id, n);
 
-    const combos: G6ComboDatum[] = data.nodes
-      .filter((n) => n.kind === 'host')
-      .map((n) => ({
-        id: `combo-${n.id}`,
-        label: n.label,
-        agent: n.agent_badge ? n.agent_badge.state : 'unknown',
-      }));
+    const combos: G6ComboDatum[] = [];
 
     // 无主机归属的节点：不进任何 combo、自由摆放（H19：此前塞进合成的
     // combo-default 容器，拓扑层（无 host 节点）切入即整页卡死；去掉合成容器，
     // 无主机分组时 combos 为空、节点直放——与本处原注释意图一致）
 
-    // 布局：API 坐标优先；无坐标时按序平铺（演示数据全有坐标）
-    let autoIdx = 0;
-    const nodes: G6NodeDatum[] = data.nodes
+    // 布局（2026-12-11 链路图改进）：按主机分列泳道、列内按状态异常优先排序，
+    // 无主机归属（设备等）单独成列在最左——链路分层一眼可读，不再无语义网格。
+    const hostIds = data.nodes.filter((n) => n.kind === 'host').map((n) => n.id);
+    const colOf = (n: (typeof data.nodes)[number]) => {
+      const hid = n.host_id != null ? hostComboIdForHostId(data, n.host_id) : -1;
+      const idx = hostIds.indexOf(hid);
+      return idx >= 0 ? idx + 1 : 0;
+    };
+    const stateRank: Record<string, number> = { down: 0, warn: 1, unknown: 2, ok: 3 };
+    const visible = data.nodes
       .filter((n) => n.kind !== 'host')
+      .filter((n) => !abnormalOnly || n.state !== 'ok')
+      .sort((a, b) => colOf(a) - colOf(b) || (stateRank[a.state] ?? 2) - (stateRank[b.state] ?? 2) || a.label.localeCompare(b.label));
+    // 分组网格：每主机一组、组内 3 列换行，组间横向排布（combo 大圆已撤，太占画布）
+    const groupSize = new Map<number, number>();
+    for (const n of visible) groupSize.set(colOf(n), (groupSize.get(colOf(n)) ?? 0) + 1);
+    const groupX = new Map<number, number>();
+    let cursorX = 140;
+    for (const g of [...groupSize.keys()].sort((a, b) => a - b)) {
+      groupX.set(g, cursorX);
+      cursorX += Math.min(3, Math.ceil((groupSize.get(g) ?? 1) / 9)) * 170 + 90;
+    }
+    const colCount = new Map<number, number>();
+    const labelCount = new Map<string, number>();
+    for (const n of visible) labelCount.set(n.label, (labelCount.get(n.label) ?? 0) + 1);
+    const hostLabel = new Map(data.nodes.filter((n) => n.kind === 'host').map((n) => [n.id, n.label]));
+    const nodes: G6NodeDatum[] = visible
       .map((n) => {
-        const hostCombo = n.host_id != null && hostNodeById.has(hostComboIdForHostId(data, n.host_id))
-          ? `combo-${hostComboIdForHostId(data, n.host_id)}`
-          : undefined;
-        let x = 0;
-        let y = 0;
-        if (n.layout) {
-          x = n.layout.x;
-          y = n.layout.y;
-        } else {
-          x = 120 + (autoIdx % 4) * 160;
-          y = 120 + Math.floor(autoIdx / 4) * 120;
-          autoIdx += 1;
-        }
+        const hostCombo = undefined;
+        const col = colOf(n);
+        const idx = colCount.get(col) ?? 0;
+        colCount.set(col, idx + 1);
+        const x = (groupX.get(col) ?? 140) + (idx % 3) * 170;
+        const y = 210 + Math.floor(idx / 3) * 96;
         return {
           id: `n-${n.id}`,
           combo: hostCombo,
-          label: n.label,
+          label: `${/^SIM[-_]/.test(n.label) ? '◌ ' : ''}${n.label}${(labelCount.get(n.label) ?? 0) > 1 && n.host_id != null ? ` @${hostLabel.get(hostComboIdForHostId(data, n.host_id)) ?? n.host_id}` : ''}`,
           state: n.state,
           kind: n.kind,
           demo: n.demo,
@@ -244,18 +255,18 @@ export default function GraphPage() {
       autoFit: 'view',
       // ：钳制缩放——节点稀少时 autoFit 无上限放大、标签字号被放成巨字。
       zoomRange: [0.3, 1.5],
-      padding: [72, 40, 84, 40],
+      padding: [130, 40, 84, 40],
       data: { nodes, edges, combos },
       node: {
         style: (raw) => {
           const d = raw as unknown as G6NodeDatum;
           return ({
-            size: 34,
+            size: 44,
             fill: STATE_COLOR[d.state] ?? STATE_COLOR.unknown,
             stroke: d.demo ? DEMO_COLOR : CANVAS.nodeStroke,
             lineWidth: d.demo ? 2 : 1.5,
             labelText: d.label,
-            labelFontSize: 11,
+            labelFontSize: 12,
             labelFill: CANVAS.label,
             labelPlacement: 'bottom',
             labelBackgroundFill: CANVAS.labelBg,
@@ -346,7 +357,7 @@ export default function GraphPage() {
           }
         });
     };
-  }, [data]);
+  }, [data, abnormalOnly]);
 
   const drillPanel = useMemo(() => {
     if (drill.anchor_kind && drill.anchor_id != null) {
@@ -412,6 +423,14 @@ export default function GraphPage() {
                     : '—'}
                 </b>
               </span>
+              {data?.data_time != null && Date.now() - data.data_time > 15 * 60 * 1000 && (
+                <span className="font-medium text-[var(--state-down-text)]">
+                  {tr('数据已陈旧，非实时', 'Stale data')}
+                </span>
+              )}
+              <Button variant={abnormalOnly ? 'default' : 'outline'} size="sm" onClick={() => setAbnormalOnly((v) => !v)}>
+                {tr('只看异常', 'Abnormal only')}
+              </Button>
               <Button variant="outline" size="sm" disabled={loading} onClick={() => setRefreshTick((n) => n + 1)}>
                 <RefreshCw className={loading ? 'animate-spin' : ''} /> {t('graph.refresh')}
               </Button>
@@ -433,6 +452,13 @@ export default function GraphPage() {
           </div>
 
           <div className="absolute inset-0" ref={containerRef} />
+          <div className="bg-sidebar/90 border-border absolute bottom-3 left-3 z-20 flex items-center gap-3 rounded-xl border px-3 py-1.5 text-xs backdrop-blur">
+            <span className="flex items-center gap-1.5">{legendDot(STATE_COLOR.ok)}{t('graph.legend.ok')}</span>
+            <span className="flex items-center gap-1.5">{legendDot(STATE_COLOR.warn)}{t('graph.legend.warn')}</span>
+            <span className="flex items-center gap-1.5">{legendDot(STATE_COLOR.down)}{t('graph.legend.down')}</span>
+            <span className="flex items-center gap-1.5">{legendDot(STATE_COLOR.unknown)}{t('graph.legend.unknown')}</span>
+            <span className="text-muted-foreground">{tr('点节点下钻', 'Click node to drill down')}</span>
+          </div>
 
           {loading && (
             <div className="text-muted-foreground pointer-events-none absolute inset-0 z-10 flex items-center justify-center">

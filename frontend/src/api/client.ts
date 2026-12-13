@@ -67,7 +67,12 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     const code = getDangerCode();
     if (code) headers.set('X-Mibui-Confirm-Code', code);
   }
-  const resp = await fetch(path, { ...init, headers });
+  // GET 遇 502/503（后端重启窗口代理回 HTML）自动重试，不整页空白。
+  let resp = await fetch(path, { ...init, headers });
+  for (let attempt = 0; method === 'GET' && (resp.status === 502 || resp.status === 503) && attempt < 3; attempt++) {
+    await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
+    resp = await fetch(path, { ...init, headers });
+  }
   const text = await resp.text();
   let body: unknown = null;
   try {
