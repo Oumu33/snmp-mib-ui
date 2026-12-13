@@ -345,6 +345,7 @@ func NewRouter(s *Server) *gin.Engine {
 
 	// ===== 配置生成主链（WP-03 T13 点亮读侧；dispatch 已随 WP-04 批次二点亮——R1/G1/G2 前置闸全关后交割兑现）=====
 	r.POST("/api/configgen", s.handleConfigGen)
+	r.POST("/api/configgen/nl", s.handleConfigGenNL)
 	r.POST("/api/configgen/ingest-check", s.handleIngestCheck)
 	r.POST("/api/configgen/linked-dispatch", s.handleLinkedDispatch)
 	r.GET("/api/configgen/linked-dispatch/:id", s.handleGetLinkedDispatch)

@@ -1,12 +1,12 @@
 [简体中文](README.md) | [English](README.en.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Português](README.pt.md) | [Русский](README.ru.md) | [العربية](README.ar.md) | [हिन्दी](README.hi.md) | [Bahasa Indonesia](README.id.md) | **Tiếng Việt** | [ไทย](README.th.md)
 
-# snmp-mib-ui — Nền tảng giám sát SNMP
+# Mibcraft — Nền tảng giám sát SNMP
 
 **Nền tảng giám sát SNMP với MIB/OID là đối tượng hạng nhất.**
 
 Đưa thiết bị vào hệ thống và thu thập dữ liệu, triển khai và phân phối cấu hình cho các thành phần giám sát qua hai kênh (systemd / Docker), triển khai cụm, biểu đồ quan hệ và tổng hợp tình trạng sức khỏe — từ khi nhập MIB của nhà cung cấp đến khi xem biểu đồ trong Grafana, mà không cần viết tay một dòng cấu hình thu thập nào. Cả 29 thành phần đã đăng ký đều triển khai được (Topology Exporter và Redfish Exporter dùng kênh systemd và được đăng ký ở trạng thái chờ hiệu chuẩn sản xuất); topology và redfish-exporter chạy qua systemd (artifact chính thức đã đăng ký và đã kiểm chứng bằng triển khai thực tế; không có image Docker chính thức, đã đóng theo chính sách).
 
-[![GitHub stars](https://img.shields.io/github/stars/Oumu33/snmp-mib-ui?style=flat-square&logo=github)](https://github.com/Oumu33/snmp-mib-ui)
+[![GitHub stars](https://img.shields.io/github/stars/Oumu33/Mibcraft?style=flat-square&logo=github)](https://github.com/Oumu33/Mibcraft)
 ![Go](https://img.shields.io/badge/Go-1.26-00ADD8?style=flat-square&logo=go&logoColor=white)
 ![Thành phần](https://img.shields.io/badge/Th%C3%A0nh%20ph%E1%BA%A7n-29-7c3aed?style=flat-square)
 ![Bộ máy cấu hình](https://img.shields.io/badge/B%E1%BB%99%20m%C3%A1y%20c%E1%BA%A5u%20h%C3%ACnh-3-059669?style=flat-square)
@@ -76,23 +76,23 @@ Image được phát hành lên Alibaba Cloud Container Registry (thuận tiện
 **x86_64 (amd64, PC / máy chủ thông thường):**
 
 ```bash
-docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart unless-stopped evans743/snmp-mib-ui:latest-amd64
+docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart unless-stopped evans743/mibcraft:latest-amd64
 ```
 
 **ARM64 (Raspberry Pi / máy chủ ARM / Apple Silicon):**
 
 ```bash
-docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart unless-stopped evans743/snmp-mib-ui:latest-arm64
+docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart unless-stopped evans743/mibcraft:latest-arm64
 ```
 
-Users in China can use the Alibaba Cloud mirror (`registry.cn-hangzhou.aliyuncs.com/evans743/snmp-mib-ui`), x86_64 / ARM64:
+Users in China can use the Alibaba Cloud mirror (`registry.cn-hangzhou.aliyuncs.com/evans743/mibcraft`), x86_64 / ARM64:
 
 ```bash
-docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart unless-stopped registry.cn-hangzhou.aliyuncs.com/evans743/snmp-mib-ui:latest-amd64
+docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart unless-stopped registry.cn-hangzhou.aliyuncs.com/evans743/mibcraft:latest-amd64
 ```
 
 ```bash
-docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart unless-stopped registry.cn-hangzhou.aliyuncs.com/evans743/snmp-mib-ui:latest-arm64
+docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart unless-stopped registry.cn-hangzhou.aliyuncs.com/evans743/mibcraft:latest-arm64
 ```
 
 
@@ -103,7 +103,7 @@ Hoặc dùng compose (lưu nội dung sau thành `docker-compose.yml`, rồi ch�
 ```yaml
 services:
   snmp-mib-ui:
-    image: evans743/snmp-mib-ui:latest
+    image: evans743/mibcraft:latest
     container_name: snmp-mib-ui
     restart: unless-stopped
     ports:

@@ -2990,6 +2990,10 @@ export interface ConfigManagementCountsOut {
   undeployed_instances: number;
 }
 
+export function configGenNL(body: { text: string; device_ids?: number[]; target_instance_id?: number; version_id?: number }): Promise<{ data: { intent: { engine: string; metrics: string[] }; result: unknown }; generated_at: number }> {
+  return postJSON('/api/configgen/nl', body);
+}
+
 export function listConfigManagement(): Promise<{ data: ConfigManagementRowOut[]; counts: ConfigManagementCountsOut; total: number; generated_at: number; data_time: number | null }> {
   return request('/api/config-management');
 }

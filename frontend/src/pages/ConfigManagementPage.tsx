@@ -9,7 +9,7 @@ import { tr } from '../i18n/tr';
 import { ArrowRightLeft, ArrowUp, DatabaseBackup, RefreshCw, SlidersHorizontal } from 'lucide-react';
 import type { ColumnDef } from '@tanstack/react-table';
 import {
-  listConfigManagement, backfillConfigTargets, listConfigTargetVersions, getConfigVersion, configVersionDiff,
+  listConfigManagement, backfillConfigTargets, configGenNL, listConfigTargetVersions, getConfigVersion, configVersionDiff,
   createConfigDraft, updateConfigDraft, validateConfigVersion, dispatchConfigVersion, rollbackConfigVersion,
   runConfigDriftCheck, adoptConfigTarget, adoptConfirmConfigVersion, fmtTime, ApiRequestError,
   type ConfigManagementRowOut, type ConfigVersionMetaOut, type GenDiff,
@@ -58,6 +58,19 @@ export default function ConfigManagementPage({ role }: { role: string | null }) 
   const [filter, setFilter] = useState<RowFilter>('all');
   const [selected, setSelected] = useState<ConfigManagementRowOut | null>(null);
   const [upgradeRow, setUpgradeRow] = useState<ConfigManagementRowOut | null>(null);
+  const [nlText, setNlText] = useState('');
+  const [nlBusy, setNlBusy] = useState(false);
+  const [nlResult, setNlResult] = useState<string | null>(null);
+  const runNL = async () => {
+    setNlBusy(true); setNlResult(null);
+    try {
+      const r = await configGenNL({ text: nlText });
+      setNlResult(JSON.stringify(r.data.intent));
+      load();
+    } catch (e) {
+      setNlResult(formatOpsApiError(e, 'AI生成失败'));
+    } finally { setNlBusy(false); }
+  };
 
   const load = useCallback(() => {
     setLoading(true);
@@ -270,6 +283,13 @@ export default function ConfigManagementPage({ role }: { role: string | null }) 
         </Alert>
       )}
 
+      {canWrite && (
+        <div className="mb-3 flex items-center gap-2">
+          <input className="h-9 flex-1 rounded-md border px-3 text-sm" placeholder={tr('一句话生成监控配置，如：监控交换机接口流量', 'Describe monitoring in one sentence')} value={nlText} onChange={(e) => setNlText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && nlText.trim()) void runNL(); }} />
+          <Button size="sm" disabled={nlBusy || !nlText.trim()} onClick={() => void runNL()}>{nlBusy ? tr('生成中…', 'Generating…') : tr('AI 生成', 'AI Generate')}</Button>
+          {nlResult && <span className="text-muted-foreground max-w-md truncate text-xs">{nlResult}</span>}
+        </div>
+      )}
       <StatCardGrid className="lg:grid-cols-4">
         <StatCard label={t('cmgmt.stat.hosts')} value={loading ? '—' : summary.hosts} />
         <StatCard label={t('cmgmt.stat.instances')} value={loading ? '—' : summary.instances} sub={!loading && undeployedCount > 0 ? t('cmgmt.stat.retiredSub', { n: undeployedCount }) : undefined} />
