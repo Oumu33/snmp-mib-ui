@@ -152,7 +152,7 @@ func (s *Service) buildMemberPlan(runCtx context.Context, versionID int64, req *
 				switch ver.Status {
 				case model.CVStatusGenerated, model.CVStatusDraft:
 					// 可下发态：直接走下方新尝试建单。
-				case model.CVStatusRolledBack, model.CVStatusVerifyFailed:
+				case model.CVStatusRolledBack, model.CVStatusVerifyFailed, model.CVStatusDispatched:
 					// 缺陷 35 受控重试（2026-11-29）：终态版本＋最新订单终态失败＝回滚已收尾、
 					// 主机已恢复上一版。UNIQUE(target_id,content_hash) 下同内容永远生不出新版本，
 					// 旧口径 409 等于正确内容永久锁死——改为复活 generated 后走新尝试全闸下发

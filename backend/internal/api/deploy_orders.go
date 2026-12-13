@@ -674,6 +674,21 @@ func (s *Server) createInstallOrder(c *gin.Context, u *model.UserAuth, req *crea
 		for _, k := range resolved.OrderKeys {
 			if !isDocker(k) {
 				if _, ok := req.Artifacts[k]; !ok {
+					// 已在全部目标主机部署的依赖组件免产物（不重装、只满足依赖；
+					// telegraf 依赖 VM 已在 真机 运行却被索 systemd 产物实锤）。
+					if comp, ok := resolved.Components[k]; ok && len(req.HostIDs) > 0 {
+						allDeployed := true
+						for _, hid := range req.HostIDs {
+							inst, ierr := s.DB.InstanceForDeployCheck(comp.ID, hid)
+							if ierr != nil || inst == nil || inst.Status == "undeployed" {
+								allDeployed = false
+								break
+							}
+						}
+						if allDeployed {
+							continue
+						}
+					}
 					missing = append(missing, k)
 				}
 			}

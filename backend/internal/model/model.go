@@ -1002,7 +1002,7 @@ func LegalConfigVersionTransition(from, to string) bool {
 	case CVStatusGenerated:
 		return to == CVStatusDispatched || to == CVStatusSuperseded
 	case CVStatusDispatched:
-		return to == CVStatusVerifying || to == CVStatusDispatchFailed
+		return to == CVStatusVerifying || to == CVStatusDispatchFailed || to == CVStatusGenerated // 最新单终态失败受控复活（dispatch.Plan 世系分支）
 	case CVStatusVerifying:
 		// →superseded（2026-12-05 用户裁定）：同 target 更新版本已 active 时，
 		// 更旧的 verifying 草稿被世系取代自动收口（ActivateConfigVersion 同事务

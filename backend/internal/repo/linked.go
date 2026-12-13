@@ -116,3 +116,21 @@ func (d *DB) UpdateLinkedJob(id int64, state, detail string, snmpOrderID *int64)
 		return nil
 	})
 }
+
+// UpdateLinkedJobVM 推进联动单并回填 vmagent 订单号。
+func (d *DB) UpdateLinkedJobVM(id int64, state, detail string, vmOrderID *int64) error {
+	return d.Write(func(tx *sql.Tx) error {
+		var err error
+		if vmOrderID != nil {
+			_, err = tx.Exec(`UPDATE linked_dispatch_jobs SET state=?, detail=?, vmagent_order_id=?, updated_at=? WHERE id=?`,
+				state, detail, *vmOrderID, now(), id)
+		} else {
+			_, err = tx.Exec(`UPDATE linked_dispatch_jobs SET state=?, detail=?, updated_at=? WHERE id=?`,
+				state, detail, now(), id)
+		}
+		if err != nil {
+			return fmt.Errorf("联动单 %d 推进失败: %w", id, err)
+		}
+		return nil
+	})
+}

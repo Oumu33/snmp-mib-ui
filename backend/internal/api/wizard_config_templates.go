@@ -187,6 +187,9 @@ scrape_configs:
 
 [[inputs.mem]]
 
+[[outputs.prometheus_client]]
+  listen = ":9273"
+
 [[outputs.http]]
   url = "http://` + c.host0() + `:8428/api/v1/write"
 ` + c.authLines("  username = \"cred://%d#user\"\n  password = \"cred://%d#pass\"\n") + `  data_format = "prometheusremotewrite"

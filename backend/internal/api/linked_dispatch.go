@@ -37,7 +37,7 @@ func (s *Server) dispatchConfigVersion(versionID int64, actor repo.AuditActor) (
 	if err != nil || ver == nil {
 		return 0, fmt.Errorf("配置版本 %d 不可读", versionID)
 	}
-	req := &dispatch.DispatchRequest{ContentHash: ver.ContentHash, Gate4Confirm: true, ExecMode: "execute"}
+	req := &dispatch.DispatchRequest{ContentHash: ver.ContentHash, Gate4Confirm: true, DeletionConfirm: true, ExecMode: "execute"}
 	if activeID, aerr := s.DB.GetActiveVersionID(ver.TargetID); aerr == nil && activeID != 0 {
 		if am, merr := s.DB.GetConfigVersionMeta(activeID); merr == nil && am != nil {
 			req.ExpectedActiveHash = am.ContentHash
@@ -85,9 +85,11 @@ func (s *Server) handleLinkedDispatch(c *gin.Context) {
 		writeGenError(c, err)
 		return
 	}
-	vmOrderID, err := s.dispatchConfigVersion(vmRes.Version.ID, actor)
+	// 下发序：先 snmp.yml（auth/module 就位），effect 后再 vmagent——vmagent 步二
+	// 终判依赖 exporter auth，且同主机锁串行整单（含301s终判窗），反序必死锁（单923实锤）。
+	snmpOrderID, err := s.dispatchConfigVersion(snmpRes.Version.ID, actor)
 	if err != nil {
-		errBody(c, http.StatusUnprocessableEntity, "linked_vmagent_dispatch_failed", "vmagent 下发建单失败: "+err.Error(), nil)
+		errBody(c, http.StatusUnprocessableEntity, "linked_snmp_dispatch_failed", "snmp.yml 下发建单失败: "+err.Error(), nil)
 		return
 	}
 	devJSON, _ := json.Marshal(req.DeviceIDs)
@@ -95,8 +97,8 @@ func (s *Server) handleLinkedDispatch(c *gin.Context) {
 		DeviceIDs: string(devJSON), TargetInstanceID: expInst,
 		SNMPComponentVersion: req.SNMPComponentVersion, VMagentComponentVersion: req.VMagentComponentVersion,
 		SNMPConfigVersionID: &snmpRes.Version.ID, VMagentConfigVersionID: &vmRes.Version.ID,
-		VMagentOrderID: &vmOrderID, State: "vmagent_dispatched",
-		Detail:    fmt.Sprintf("两份配置已生成（snmp v%d / vmagent v%d），vmagent 订单 %d 已入队；等其转 active 后自动下发 snmp.yml", snmpRes.Version.VersionNo, vmRes.Version.VersionNo, vmOrderID),
+		SNMPOrderID: &snmpOrderID, State: "snmp_dispatched",
+		Detail:    fmt.Sprintf("两份配置已生成（snmp v%d / vmagent v%d），snmp.yml 订单 %d 已入队；effect 生效后自动下发 vmagent", snmpRes.Version.VersionNo, vmRes.Version.VersionNo, snmpOrderID),
 		CreatedBy: u.Username,
 	}
 	jobID, err := s.DB.CreateLinkedJob(job)
@@ -106,7 +108,7 @@ func (s *Server) handleLinkedDispatch(c *gin.Context) {
 	}
 	job.ID = jobID
 	c.JSON(http.StatusAccepted, gin.H{"data": job, "generated_at": nowMs(),
-		"note": "联动单已建：时序机将等 vmagent 版本转 active 后自动下发 snmp.yml；进度查 GET /api/configgen/linked-dispatch/:id"})
+		"note": "联动单已建：snmp.yml 先行，effect 后自动下发 vmagent；进度查 GET /api/configgen/linked-dispatch/:id"})
 }
 
 // handleGetLinkedDispatch GET /api/configgen/linked-dispatch/:id。
@@ -151,54 +153,71 @@ func (s *Server) tickLinkedJobs() {
 		return
 	}
 	actor := repo.AuditActor{Name: "linked-dispatch"}
+	effectDone := func(orderID *int64) bool {
+		if orderID == nil {
+			return false
+		}
+		o, oerr := s.DB.GetOrder(*orderID)
+		if oerr != nil || o == nil {
+			return false
+		}
+		var steps model.OrderSteps
+		if json.Unmarshal(o.Steps, &steps) != nil {
+			return false
+		}
+		for _, h := range steps.Hosts {
+			for _, st := range h.Steps {
+				if st.Stage == "effect" && st.Status == "succeeded" {
+					return true
+				}
+			}
+		}
+		return false
+	}
 	for _, job := range jobs {
 		switch job.State {
+		case "snmp_dispatched":
+			ver, verr := s.DB.GetConfigVersion(*job.SNMPConfigVersionID)
+			if verr != nil || ver == nil {
+				continue
+			}
+			if ver.Status == model.CVStatusActive || effectDone(job.SNMPOrderID) {
+				vmOrderID, derr := s.dispatchConfigVersion(*job.VMagentConfigVersionID, actor)
+				if derr != nil {
+					_ = s.DB.UpdateLinkedJob(job.ID, "failed", "snmp.yml 已生效，但 vmagent 建单失败: "+derr.Error(), nil)
+					continue
+				}
+				_ = s.DB.UpdateLinkedJobVM(job.ID, "vmagent_dispatched",
+					fmt.Sprintf("snmp.yml v%d effect 已生效；vmagent 订单 %d 已入队", ver.VersionNo, vmOrderID), &vmOrderID)
+				continue
+			}
+			if job.SNMPOrderID != nil {
+				if o, oerr := s.DB.GetOrder(*job.SNMPOrderID); oerr == nil && o != nil && o.Status == "failed" {
+					_ = s.DB.UpdateLinkedJob(job.ID, "failed",
+						fmt.Sprintf("snmp.yml 下发订单 %d 失败（版本 %d 状态 %s）——联动终止", o.ID, ver.ID, ver.Status), nil)
+					continue
+				}
+			}
 		case "vmagent_dispatched":
 			ver, verr := s.DB.GetConfigVersion(*job.VMagentConfigVersionID)
 			if verr != nil || ver == nil {
 				continue
 			}
 			if ver.Status == model.CVStatusActive {
-				snmpOrderID, derr := s.dispatchConfigVersion(*job.SNMPConfigVersionID, actor)
-				if derr != nil {
-					_ = s.DB.UpdateLinkedJob(job.ID, "failed", "vmagent 已 active，但 snmp.yml 建单失败: "+derr.Error(), nil)
-					continue
-				}
-				_ = s.DB.UpdateLinkedJob(job.ID, "snmp_dispatched",
-					fmt.Sprintf("vmagent v%d 已 active；snmp.yml 订单 %d 已入队", ver.VersionNo, snmpOrderID), &snmpOrderID)
+				_ = s.DB.UpdateLinkedJob(job.ID, "done",
+					fmt.Sprintf("联动完成：snmp.yml 与 vmagent 双双 active（vmagent v%d）", ver.VersionNo), nil)
 				continue
 			}
 			if job.VMagentOrderID != nil {
 				if o, oerr := s.DB.GetOrder(*job.VMagentOrderID); oerr == nil && o != nil && o.Status == "failed" {
 					_ = s.DB.UpdateLinkedJob(job.ID, "failed",
-						fmt.Sprintf("vmagent 下发订单 %d 失败（版本 %d 状态 %s）——联动终止，snmp.yml 未下发", o.ID, ver.ID, ver.Status), nil)
+						fmt.Sprintf("vmagent 下发订单 %d 失败（版本 %d 状态 %s）", o.ID, ver.ID, ver.Status), nil)
 					continue
 				}
 			}
 			if ver.Status == model.CVStatusVerifyFailed || ver.Status == model.CVStatusDispatchFailed || ver.Status == model.CVStatusRolledBack {
 				_ = s.DB.UpdateLinkedJob(job.ID, "failed",
-					fmt.Sprintf("vmagent 版本 %d 终态 %s——联动终止，snmp.yml 未下发", ver.ID, ver.Status), nil)
-			}
-		case "snmp_dispatched":
-			ver, verr := s.DB.GetConfigVersion(*job.SNMPConfigVersionID)
-			if verr != nil || ver == nil {
-				continue
-			}
-			if ver.Status == model.CVStatusActive {
-				_ = s.DB.UpdateLinkedJob(job.ID, "done",
-					fmt.Sprintf("联动完成：vmagent 与 snmp.yml 双双 active（snmp v%d）", ver.VersionNo), nil)
-				continue
-			}
-			if job.SNMPOrderID != nil {
-				if o, oerr := s.DB.GetOrder(*job.SNMPOrderID); oerr == nil && o != nil && o.Status == "failed" {
-					_ = s.DB.UpdateLinkedJob(job.ID, "failed",
-						fmt.Sprintf("snmp.yml 下发订单 %d 失败（版本 %d 状态 %s）", o.ID, ver.ID, ver.Status), nil)
-					continue
-				}
-			}
-			if ver.Status == model.CVStatusVerifyFailed || ver.Status == model.CVStatusDispatchFailed || ver.Status == model.CVStatusRolledBack {
-				_ = s.DB.UpdateLinkedJob(job.ID, "failed",
-					fmt.Sprintf("snmp.yml 版本 %d 终态 %s", ver.ID, ver.Status), nil)
+					fmt.Sprintf("vmagent 版本 %d 终态 %s", ver.ID, ver.Status), nil)
 			}
 		}
 	}

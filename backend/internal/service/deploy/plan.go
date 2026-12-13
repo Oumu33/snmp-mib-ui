@@ -118,6 +118,40 @@ func (r *PlanResolver) ResolvePlan(componentKeys []string, versions map[string]i
 		}
 		hosts = append(hosts, *h)
 	}
+	// 已部署依赖剔除：自动补齐的依赖若已在全部目标主机部署，不进计划（不重装、
+	// 不索产物；telegraf 依赖 VM 已运行却被索 systemd 产物实锤）。请求组件不剔。
+	if len(hosts) > 0 {
+		filtered := order[:0]
+		for _, k := range order {
+			if !requested[k] {
+				// 依赖满足口径：全部目标主机已部署，或任一主机已有运行实例
+				// （VM 类中心服务跨机可用，Rocky 容器在跑但实例行 undeployed 实锤）。
+				allDeployed := true
+				for _, h := range hosts {
+					inst, ierr := r.DB.InstanceForDeployCheck(byKey[k].ID, h.ID)
+					if ierr != nil || inst == nil || inst.Status == "undeployed" {
+						allDeployed = false
+						break
+					}
+				}
+				if !allDeployed {
+					if insts, ierr := r.DB.ListInstances(); ierr == nil {
+						for _, inst := range insts {
+							if inst.ComponentID == byKey[k].ID && inst.Status != "undeployed" && inst.Status != "" {
+								allDeployed = true
+								break
+							}
+						}
+					}
+				}
+				if allDeployed {
+					continue
+				}
+			}
+			filtered = append(filtered, k)
+		}
+		order = filtered
+	}
 	// 版本钉定解析：所选版本必须存在且归属该组件（在计划拓扑序内的组件才可钉版）；
 	// 钉住且锁定（digest_pending=0）的组件不再显形 digest_pending——该标记只在真无锁定版本时出现。
 	resolvedVersions := map[string]model.ComponentVersion{}
