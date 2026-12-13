@@ -51,6 +51,13 @@ func (s *Service) DraftCreate(targetID int64, content string, baseVersionID *int
 	}
 	vid, created, err := s.db.CreateEditedVersion(targetID, content, baseVersionID, baseVR, createdBy, actor)
 	if err != nil {
+		var conflict *repo.ErrContentHashConflict
+		if errors.As(err, &conflict) {
+			ver, gerr := s.db.GetConfigVersion(conflict.ExistingVersionID)
+			if gerr == nil && ver != nil {
+				return ver, false, nil // 同内容幂等200，与注释契约一致
+			}
+		}
 		return nil, false, err
 	}
 	ver, err := s.db.GetConfigVersion(vid)
@@ -94,6 +101,23 @@ func (s *Service) DraftUpdate(versionID int64, content string, actor repo.AuditA
 	return ver, nil
 }
 
+
+// anchorInstance external目标锚实例回退（categraf插件配置：版本artifact.anchor_instance_id）。
+func (s *Service) anchorInstance(target *model.ConfigTarget) *model.ComponentInstance {
+	aid, err := s.db.GetActiveVersionID(target.ID)
+	if err != nil || aid == 0 { return nil }
+	ver, err := s.db.GetConfigVersion(aid)
+	if err != nil || ver == nil { return nil }
+	var vr struct{ Artifact json.RawMessage `json:"artifact"` }
+	_ = json.Unmarshal(ver.ValidationResult, &vr)
+	var a struct{ AnchorInstanceID int64 `json:"anchor_instance_id"` }
+	_ = json.Unmarshal(vr.Artifact, &a)
+	if a.AnchorInstanceID == 0 { return nil }
+	inst, err := s.db.GetInstanceByID(a.AnchorInstanceID)
+	if err != nil { return nil }
+	return inst
+}
+
 // ---- 漂移对账（§4.5：POST /api/config-targets/:id/drift-check；§8：只比哈希、只标不覆盖）----
 
 // DriftCheckResult 对账回执（API 出参；结果行已落 config_drift_checks）。
@@ -118,11 +142,18 @@ func (s *Service) DriftCheck(targetID int64, triggeredBy string, actor repo.Audi
 	if target == nil {
 		return nil, errNotFound("配置目标不存在")
 	}
+	var inst *model.ComponentInstance
 	if target.InstanceID == nil {
-		return nil, errUnprocessable("no_instance_target",
-			"目标无实例载体（external_generation_target）——漂移对账一期走 SSH 通道（check_via=ssh_fetch），无实例无通道")
+		inst = s.anchorInstance(target)
+		if inst == nil {
+			return nil, errUnprocessable("no_instance_target",
+				"目标无实例载体且无锚实例（external_generation_target）——漂移对账无通道")
+		}
+	} else {
+		var err error
+		inst, err = s.db.GetInstanceByID(*target.InstanceID)
+		_ = err
 	}
-	inst, err := s.db.GetInstanceByID(*target.InstanceID)
 	if err != nil || inst == nil {
 		return nil, errUnprocessable("instance_missing", "目标实例不可读——漂移对账无主机可查")
 	}
@@ -161,6 +192,9 @@ func (s *Service) DriftCheck(targetID int64, triggeredBy string, actor repo.Audi
 	}
 	defer closeCh()
 	hostPath := dispatch.NormalizeDeployPath(s.cfg.DeployRoot, target.FilePath, target.ComponentKey)
+	if idx := strings.LastIndex(target.FilePath, "/input."); idx >= 0 {
+		hostPath = s.cfg.DeployRoot + "/etc/categraf/" + target.FilePath[idx+1:]
+	}
 	exists, err := remoteFileExists(ch, hostPath)
 	if err != nil {
 		res.Result = model.DriftHostUnreachable
@@ -271,6 +305,9 @@ func (s *Service) Adopt(targetID int64, createdBy *int64, actor repo.AuditActor)
 	}
 	defer closeCh()
 	hostPath := dispatch.NormalizeDeployPath(s.cfg.DeployRoot, target.FilePath, target.ComponentKey)
+	if idx := strings.LastIndex(target.FilePath, "/input."); idx >= 0 {
+		hostPath = s.cfg.DeployRoot + "/etc/categraf/" + target.FilePath[idx+1:]
+	}
 	ctx, cancel := remoteCtx()
 	defer cancel()
 	raw, err := ch.FetchFile(ctx, hostPath, s.cfg.FetchCap)
@@ -428,8 +465,14 @@ func (s *Service) RollbackLinked(versionID, rollbackOfOrder int64, actor repo.Au
 	if target == nil {
 		return nil, errUnprocessable("target_missing", "版本所属配置目标不可读")
 	}
+	if target.InstanceID == nil {
+		if inst := s.anchorInstance(target); inst != nil {
+			target.InstanceID = &inst.ID
+			if target.ComponentKey == "" { target.ComponentKey = "categraf" }
+		}
+	}
 	if target.ComponentKey == "" || target.InstanceID == nil {
-		return nil, errUnprocessable("no_instance_target", "目标无组件实例归属——回滚通道按实例组件执行，无实例目标拦截")
+		return nil, errUnprocessable("no_instance_target", "目标无组件实例归属且无锚实例——回滚拦截")
 	}
 	switch ver.Status {
 	case model.CVStatusActive, model.CVStatusSuperseded, model.CVStatusRolledBack:
@@ -479,7 +522,12 @@ func (s *Service) RollbackLinked(versionID, rollbackOfOrder int64, actor repo.Au
 		PromoteRestored:       true,
 		Slices: []model.DispatchSlice{{
 			HostID: inst.HostID, InstanceID: &inst.ID, InstanceName: inst.Name,
-			FilePath: dispatch.NormalizeDeployPath(s.cfg.DeployRoot, target.FilePath, target.ComponentKey),
+			FilePath: func() string {
+				if idx := strings.LastIndex(target.FilePath, "/input."); idx >= 0 {
+					return s.cfg.DeployRoot + "/etc/categraf/" + target.FilePath[idx+1:]
+				}
+				return dispatch.NormalizeDeployPath(s.cfg.DeployRoot, target.FilePath, target.ComponentKey)
+			}(),
 			UnitName: unit,
 			//  实证修复：docker 实例必须带 ContainerName——生效分派以此判
 			// docker 通道（旗标型走 compose 重建、其余走容器重启）；此前回滚片

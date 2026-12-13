@@ -289,7 +289,7 @@ func (e *Engine) finishRollbackOrder(orig *model.DeployOrder, plan *model.Dispat
 	allLanded := true
 	for _, h := range steps.Hosts {
 		for _, s := range h.Steps {
-			if s.Stage == model.StageEffect && s.Status == model.StepFailed {
+			if s.Status == model.StepFailed { // 任一步失败（含终判）不推active、不退现行版
 				allLanded = false
 			}
 		}

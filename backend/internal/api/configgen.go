@@ -198,6 +198,10 @@ func (s *Server) handleConfigVersionDiff(c *gin.Context) {
 	}
 	d, err := s.configgenService().DiffForVersion(id)
 	if err != nil {
+		if err.Error() == "版本不存在" || err.Error() == "sql: no rows in result set" {
+			errBody(c, http.StatusNotFound, "not_found", err.Error(), nil)
+			return
+		}
 		errBody(c, http.StatusInternalServerError, "diff_failed", err.Error(), nil)
 		return
 	}

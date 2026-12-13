@@ -1,6 +1,6 @@
 [简体中文](README.md) | [English](README.en.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Português](README.pt.md) | **Русский** | [العربية](README.ar.md) | [हिन्दी](README.hi.md) | [Bahasa Indonesia](README.id.md) | [Tiếng Việt](README.vi.md) | [ไทย](README.th.md)
 
-# mibui-fusion — платформа мониторинга SNMP
+# snmp-mib-ui — платформа мониторинга SNMP
 
 **Платформа мониторинга SNMP, где MIB/OID — объекты первого класса.**
 

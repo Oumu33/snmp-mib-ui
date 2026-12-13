@@ -1,6 +1,6 @@
 [简体中文](README.md) | [English](README.en.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Português](README.pt.md) | [Русский](README.ru.md) | [العربية](README.ar.md) | **हिन्दी** | [Bahasa Indonesia](README.id.md) | [Tiếng Việt](README.vi.md) | [ไทย](README.th.md)
 
-# mibui-fusion — SNMP मॉनिटरिंग प्लेटफ़ॉर्म
+# snmp-mib-ui — SNMP मॉनिटरिंग प्लेटफ़ॉर्म
 
 **एक SNMP मॉनिटरिंग प्लेटफ़ॉर्म जहाँ MIB/OID प्रथम-श्रेणी के नागरिक हैं।**
 

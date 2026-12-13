@@ -1,6 +1,6 @@
 [简体中文](README.md) | **English** | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Português](README.pt.md) | [Русский](README.ru.md) | [العربية](README.ar.md) | [हिन्दी](README.hi.md) | [Bahasa Indonesia](README.id.md) | [Tiếng Việt](README.vi.md) | [ไทย](README.th.md)
 
-# mibui-fusion — SNMP Monitoring Platform
+# snmp-mib-ui — SNMP Monitoring Platform
 
 **An SNMP monitoring platform with MIB/OID as first-class citizens.**
 

@@ -1,6 +1,6 @@
 [简体中文](README.md) | [English](README.en.md) | **繁體中文** | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Português](README.pt.md) | [Русский](README.ru.md) | [العربية](README.ar.md) | [हिन्दी](README.hi.md) | [Bahasa Indonesia](README.id.md) | [Tiếng Việt](README.vi.md) | [ไทย](README.th.md)
 
-# mibui-fusion — SNMP 監控平台
+# snmp-mib-ui — SNMP 監控平台
 
 **一個以 MIB/OID 為第一公民的 SNMP 監控平台。**
 

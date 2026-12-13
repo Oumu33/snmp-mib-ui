@@ -36,6 +36,11 @@ const categrafConfRegisteredPrefix = "conf/"
 // 空路径=不可派生，返回空串（调用方拒——禁把配置根本身当插件文件挂载）。
 func CategrafPluginRelOf(registeredPath string) string {
 	p := strings.TrimPrefix(strings.Trim(path.Clean("/"+registeredPath), "/"), categrafConfRegisteredPrefix)
+	// 绝对登记路径归一：/opt/.../etc/categraf/config/input.snmp/snmp.toml → input.snmp/snmp.toml
+	// （单930实锤：绝对路径被当相对路径双拼落错位）。取最后一个 input. 段起。
+	if idx := strings.LastIndex(p, "/input."); idx >= 0 {
+		p = p[idx+1:]
+	}
 	if p == "" || p == "." || p == "conf" {
 		return ""
 	}

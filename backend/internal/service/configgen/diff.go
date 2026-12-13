@@ -5,6 +5,7 @@ package configgen
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 
 	"mibui-fusion/backend/internal/repo"
 )
@@ -21,6 +22,7 @@ type ModuleDiff struct {
 	StoppedNote       string          `json:"stopped_note,omitempty"`
 	AffectedDevices   int             `json:"affected_devices"`
 	SampleDelta       map[string]int  `json:"expected_sample_delta"` // 模块→期望样本变化（估算行差）
+	LineChanges       []string        `json:"line_changes,omitempty"` // 参数级行变更（-/+ 前缀，截断200行）
 }
 
 type ModuleChange struct {
@@ -127,6 +129,27 @@ func estRows(m ModuleMeta) int {
 	return scalars + tableCols*rows/48
 }
 
+
+// lineChanges 参数级行 diff（集合差，-/+ 前缀，截断200行）。
+func lineChanges(baseContent, newContent string) []string {
+	base := map[string]bool{}
+	for _, l := range strings.Split(baseContent, "\n") { base[strings.TrimSpace(l)] = true }
+	seen := map[string]bool{}
+	var out []string
+	for _, l := range strings.Split(newContent, "\n") {
+		t := strings.TrimSpace(l)
+		if t != "" && !base[t] && !seen[t] { seen[t]=true; out=append(out, "+ "+t) }
+	}
+	newSet := map[string]bool{}
+	for _, l := range strings.Split(newContent, "\n") { newSet[strings.TrimSpace(l)] = true }
+	for _, l := range strings.Split(baseContent, "\n") {
+		t := strings.TrimSpace(l)
+		if t != "" && !newSet[t] && !seen["-"+t] { seen["-"+t]=true; out=append(out, "- "+t) }
+	}
+	if len(out) > 200 { out = out[:200] }
+	return out
+}
+
 // DiffBetween 任意两版本的 module diff（下发链用：与现行 active 比，非 latest——闸四差异清单
 // 与 diff_summary 落库均以 active 为基准；6.4.4/8.3）。base=active（可为 nil=首次下发）。
 func (s *Service) DiffBetween(versionID int64, base *repo.ConfigVersionMeta) (*ModuleDiff, error) {
@@ -192,6 +215,11 @@ func (s *Service) DiffForVersion(versionID int64) (*ModuleDiff, error) {
 	}
 	base := s.latestVersion(t)
 	d := diffAgainst(v.Content, vr.Artifact.Modules, base)
+	if base != nil && base.ID != v.ID {
+		if bv, berr := s.DB.GetConfigVersion(base.ID); berr == nil && bv != nil {
+			d.LineChanges = lineChanges(bv.Content, v.Content)
+		}
+	}
 	if base != nil && base.ID == v.ID {
 		d.AddedModules, d.RemovedModules, d.ChangedModules = []string{}, []string{}, []ModuleChange{}
 		d.StoppedCollection = nil
