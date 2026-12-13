@@ -1,12 +1,12 @@
 [简体中文](README.md) | [English](README.en.md) | **繁體中文** | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Português](README.pt.md) | [Русский](README.ru.md) | [العربية](README.ar.md) | [हिन्दी](README.hi.md) | [Bahasa Indonesia](README.id.md) | [Tiếng Việt](README.vi.md) | [ไทย](README.th.md)
 
-# Mibcraft — SNMP 監控平台
+# snmp-mib-ui — SNMP 監控平台
 
 **一個以 MIB/OID 為第一公民的 SNMP 監控平台。**
 
 裝置納管與採集、監控元件的雙通道（systemd / Docker）部署與設定下發、叢集部署、關係圖，以及健康狀態綜合判斷——從匯入廠商 MIB 到在 Grafana 看見圖表，不必手寫任何一行採集設定。已登記的 29 個元件全數可部署（Topology Exporter 與 Redfish Exporter 走 systemd 通道，並登記為待生產校準）；topology 與 redfish-exporter 經 systemd 執行（官方成品已登記並以真實部署驗證；不存在官方 Docker 映像檔，依政策結案）。
 
-[![GitHub stars](https://img.shields.io/github/stars/Oumu33/Mibcraft?style=flat-square&logo=github)](https://github.com/Oumu33/Mibcraft)
+[![GitHub stars](https://img.shields.io/github/stars/Oumu33/snmp-mib-ui?style=flat-square&logo=github)](https://github.com/Oumu33/snmp-mib-ui)
 ![Go](https://img.shields.io/badge/Go-1.26-00ADD8?style=flat-square&logo=go&logoColor=white)
 ![Components](https://img.shields.io/badge/Components-29-7c3aed?style=flat-square)
 ![Config engines](https://img.shields.io/badge/Config%20engines-3-059669?style=flat-square)
@@ -76,23 +76,23 @@
 **x86_64（amd64，一般 PC／伺服器）：**
 
 ```bash
-docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart unless-stopped registry.cn-hangzhou.aliyuncs.com/evans743/mibcraft:latest-amd64
+docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart unless-stopped registry.cn-hangzhou.aliyuncs.com/evans743/snmp-mib-ui:latest-amd64
 ```
 
 **ARM64（Raspberry Pi／ARM 伺服器／Apple Silicon）：**
 
 ```bash
-docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart unless-stopped registry.cn-hangzhou.aliyuncs.com/evans743/mibcraft:latest-arm64
+docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart unless-stopped registry.cn-hangzhou.aliyuncs.com/evans743/snmp-mib-ui:latest-arm64
 ```
 
-国际用户可用 Docker Hub 镜像（`evans743/mibcraft`），x86_64 / ARM64：
+国际用户可用 Docker Hub 镜像（`evans743/snmp-mib-ui`），x86_64 / ARM64：
 
 ```bash
-docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart unless-stopped evans743/mibcraft:latest-amd64
+docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart unless-stopped evans743/snmp-mib-ui:latest-amd64
 ```
 
 ```bash
-docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart unless-stopped evans743/mibcraft:latest-arm64
+docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart unless-stopped evans743/snmp-mib-ui:latest-arm64
 ```
 
 
@@ -103,7 +103,7 @@ docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart 
 ```yaml
 services:
   snmp-mib-ui:
-    image: registry.cn-hangzhou.aliyuncs.com/evans743/mibcraft:latest
+    image: registry.cn-hangzhou.aliyuncs.com/evans743/snmp-mib-ui:latest
     container_name: snmp-mib-ui
     restart: unless-stopped
     ports:

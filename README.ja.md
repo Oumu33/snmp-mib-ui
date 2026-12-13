@@ -1,12 +1,12 @@
 [简体中文](README.md) | [English](README.en.md) | [繁體中文](README.zh-TW.md) | **日本語** | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Português](README.pt.md) | [Русский](README.ru.md) | [العربية](README.ar.md) | [हिन्दी](README.hi.md) | [Bahasa Indonesia](README.id.md) | [Tiếng Việt](README.vi.md) | [ไทย](README.th.md)
 
-# Mibcraft — SNMP 監視プラットフォーム
+# snmp-mib-ui — SNMP 監視プラットフォーム
 
 **MIB/OID を第一級の存在として扱う SNMP 監視プラットフォーム。**
 
 デバイスの登録と収集、監視コンポーネントの二系統（systemd / Docker）デプロイと設定配信、クラスタデプロイ、関係グラフ、ヘルス統合——ベンダー MIB のインポートから Grafana でグラフを見るまで、収集設定を一行も手書きする必要はありません。登録済み 29 コンポーネントはすべてデプロイ可能（Topology Exporter と Redfish Exporter は systemd 系統で、本番校正待ちとして登録）；topology と redfish-exporter は systemd 経由で動作します（公式成果物を登録し、実デプロイで検証済み；公式 Docker イメージは存在せず、ポリシーによりクローズ）。
 
-[![GitHub stars](https://img.shields.io/github/stars/Oumu33/Mibcraft?style=flat-square&logo=github)](https://github.com/Oumu33/Mibcraft)
+[![GitHub stars](https://img.shields.io/github/stars/Oumu33/snmp-mib-ui?style=flat-square&logo=github)](https://github.com/Oumu33/snmp-mib-ui)
 ![Go](https://img.shields.io/badge/Go-1.26-00ADD8?style=flat-square&logo=go&logoColor=white)
 ![Components](https://img.shields.io/badge/Components-29-7c3aed?style=flat-square)
 ![Config engines](https://img.shields.io/badge/Config%20engines-3-059669?style=flat-square)
@@ -76,23 +76,23 @@
 **x86_64（amd64、一般的な PC / サーバー）：**
 
 ```bash
-docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart unless-stopped evans743/mibcraft:latest-amd64
+docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart unless-stopped evans743/snmp-mib-ui:latest-amd64
 ```
 
 **ARM64（Raspberry Pi / ARM サーバー / Apple Silicon）：**
 
 ```bash
-docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart unless-stopped evans743/mibcraft:latest-arm64
+docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart unless-stopped evans743/snmp-mib-ui:latest-arm64
 ```
 
-Users in China can use the Alibaba Cloud mirror (`registry.cn-hangzhou.aliyuncs.com/evans743/mibcraft`), x86_64 / ARM64:
+Users in China can use the Alibaba Cloud mirror (`registry.cn-hangzhou.aliyuncs.com/evans743/snmp-mib-ui`), x86_64 / ARM64:
 
 ```bash
-docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart unless-stopped registry.cn-hangzhou.aliyuncs.com/evans743/mibcraft:latest-amd64
+docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart unless-stopped registry.cn-hangzhou.aliyuncs.com/evans743/snmp-mib-ui:latest-amd64
 ```
 
 ```bash
-docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart unless-stopped registry.cn-hangzhou.aliyuncs.com/evans743/mibcraft:latest-arm64
+docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart unless-stopped registry.cn-hangzhou.aliyuncs.com/evans743/snmp-mib-ui:latest-arm64
 ```
 
 
@@ -103,7 +103,7 @@ docker run -d --name snmp-mib-ui -p 3001:3001 -v mibui-data:/app/data --restart 
 ```yaml
 services:
   snmp-mib-ui:
-    image: evans743/mibcraft:latest
+    image: evans743/snmp-mib-ui:latest
     container_name: snmp-mib-ui
     restart: unless-stopped
     ports:
