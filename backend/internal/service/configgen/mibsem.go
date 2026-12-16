@@ -164,6 +164,7 @@ var registry = map[string]*ModuleDef{
 						Help:       "运行状态（画状态带；admin 与 oper 必须可对照）", Tier: "status"},
 					{OID: "1.3.6.1.2.1.2.2.1.9", Name: "ifLastChange", Type: "gauge", Unit: "10ms ticks",
 						Help: "状态变化时刻（须结合 sysUpTime 换算真实时刻，禁显 TimeTicks 原值）", Tier: "status"},
+					{OID: "1.3.6.1.2.1.2.2.1.12", Name: "ifInUcastPkts", Type: "counter", Unit: "packets", WrapBits: 32, Help: "入单播包", Tier: "traffic"},
 					{OID: "1.3.6.1.2.1.2.2.1.13", Name: "ifInDiscards", Type: "counter", Unit: "packets", WrapBits: 32,
 						Help: "入丢弃（清零兜底同规）", Tier: "traffic"},
 					{OID: "1.3.6.1.2.1.2.2.1.14", Name: "ifInErrors", Type: "counter", Unit: "packets", WrapBits: 32,

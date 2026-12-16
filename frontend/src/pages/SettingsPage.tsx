@@ -48,6 +48,7 @@ import { InfoTip } from '../components/InfoTip';
 import { useI18n } from '../i18n';
 import BackupScheduleCard from '../components/BackupScheduleCard';
 import RegistryMirrorCard from '../components/RegistryMirrorCard';
+import AIModelCard from '../components/AIModelCard';
 import { backupKindLabel } from '../lib/backupSchedule';
 import { StatCard, StatCardGrid } from '../components/StatBlock';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -809,6 +810,7 @@ export default function SettingsPage({ role }: { role: string | null }) {
 
       {/* 镜像拉取加速前缀（2026-12-10） */}
       {section === 'backup' && <RegistryMirrorCard isAdmin={isAdmin} />}
+      <AIModelCard isAdmin={isAdmin} />
 
       {/* B8 平台备份与恢复武装 */}
       {section === 'backup' && (

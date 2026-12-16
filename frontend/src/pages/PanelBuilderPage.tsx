@@ -10,7 +10,7 @@ import { createPortal } from 'react-dom';
 import {
   getDatasources, listPanelBuilds, createPanelBuild, updatePanelBuild, deletePanelBuild,
   getGrafanaDatasources, dispatchPanelBuild, listHosts, getHost, listCredentials,
-  getPanelBuilderObjects, getPanelBuilderTree, composePanels,
+  getPanelBuilderObjects, getPanelBuilderTree, composePanels, panelNL,
   ApiRequestError,
   type ComposedPanel, type Datasource, type PanelBuild, type PanelBuilderObject, type PanelDef,
   type PanelObjectRef, type PanelPick, type PanelTreeComponent, type PanelTreeMetric, type PanelViz,
@@ -191,6 +191,19 @@ function mergePanels(prev: ComposedPanel[], fresh: ComposedPanel[], replace: Set
 }
 
 export function PanelBuilderPage() {
+  const [aiText, setAiText] = useState('');
+  const [aiOpen, setAiOpen] = useState(false);
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiPanel, setAiPanel] = useState<string | null>(null);
+  const aiApplyRef = useRef<((panel: { title: string; promql: string }) => void) | null>(null);
+  const runAIPanel = async () => {
+    setAiBusy(true); setAiPanel(null);
+    try {
+      const r = await panelNL({ text: aiText, context: '面板构建器' });
+      setAiPanel(`${r.data.panel.title} · ${r.data.panel.panel_type} · ${r.data.panel.unit} · ${r.data.panel.promql}`); aiApplyRef.current?.(r.data.panel);
+    } catch (e) { setAiPanel(e instanceof Error ? e.message : 'AI出图失败'); }
+    finally { setAiBusy(false); }
+  };
   const { t, lang, pick } = useI18n();
   const [builds, setBuilds] = useState<PanelBuild[]>([]);
   const [buildFilter, setBuildFilter] = useState('');
@@ -429,12 +442,33 @@ export function PanelBuilderPage() {
 
   const positions = panels.map((p) => (hasPos(p.grid_pos) ? p.grid_pos : { x: 0, y: 0, ...defaultSize(p.viz) }));
 
+  aiApplyRef.current = (panel) => {
+    const ds = datasources.find((d) => /rocky/i.test(d.name)) ?? datasources[0]; if (ds) setDsId(ds.id);
+    const dev = devices.find((d) => /AGG|CORE/.test(d.name)) ?? devices[0]; if (dev) setSelected(new Set([`device:${dev.id}`]));
+    setName(panel.title);
+    setMetricFilter(panel.promql.includes('ifHC') ? 'ifHC' : '');
+    if (panel.promql.includes('ifHC')) {
+      const ps = [{ source: 'snmp' as const, metric: 'ifHCInOctets' }, { source: 'snmp' as const, metric: 'ifHCOutOctets' }];
+      picksRef.current = ps; setPicks(ps);
+    }
+  };
   return (
-    <div className="ledger-page flex-1 overflow-auto p-1">
+    <div className="ledger-page min-w-0 flex-1 overflow-auto p-1 transition-[margin] duration-200" style={{ marginRight: aiOpen ? 420 : 0 }}>
       <div className="mb-3 flex items-center gap-2">
         <BarChart3 className="size-4 text-[var(--accent-text)]" />
         <h1 className="text-base font-semibold">{t('pb.title')}</h1>
       </div>
+      <Button className="fixed right-4 top-20 z-40" onClick={() => setAiOpen(!aiOpen)}>Mibcraft AI</Button>
+      {aiOpen && (
+      <div className="fixed right-0 top-0 z-50 h-full w-[420px] overflow-auto border-l bg-background p-4 shadow-2xl">
+        <div className="mb-2 flex items-center justify-between"><span className="font-semibold">AI 出图</span><Button variant="ghost" size="sm" onClick={() => setAiOpen(false)}>关闭</Button></div>
+        <div className="flex flex-col gap-2">
+          <textarea rows={4} className="min-h-24 flex-1 resize-y rounded-md border px-3 py-2 text-base" placeholder="交换机接口流量趋势" value={aiText} onChange={(e) => setAiText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && aiText.trim()) void runAIPanel(); }} />
+          <Button size="lg" disabled={aiBusy || !aiText.trim()} onClick={() => void runAIPanel()}>{aiBusy ? '生成中…' : '生成'}</Button>
+        </div>
+        {aiPanel && <p className="text-muted-foreground mt-2 text-sm break-all">{aiPanel}</p>}
+      </div>
+      )}
       {err && <Alert variant="destructive" className="mb-3"><AlertDescription>{err}</AlertDescription></Alert>}
       {msg && <Alert className="mb-3"><AlertDescription>{msg}</AlertDescription></Alert>}
 

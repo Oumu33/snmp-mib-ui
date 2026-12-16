@@ -99,7 +99,7 @@ func (s *Service) assembleSnmpYml(plans []*DevicePlan) (string, json.RawMessage,
 	}
 	sort.Strings(names)
 	var b strings.Builder
-	b.WriteString("# mibui-fusion 平台生成 snmp.yml（组装预览）\n")
+	b.WriteString("# mibui-fusion 平台生成 snmp.yml（组装预览，增量合并）\n")
 	b.WriteString(fmt.Sprintf("# 生成引擎基准版本: %s（定版点 1）\n", s.ExporterVersion))
 	b.WriteString("# 版本与哈希由 config_versions 承载（origin=generated，status=generated，content_hash=整文件 sha256）\n")
 	b.WriteString("# 6.4.2.1：module 粒度生成/校验/留版本；下发与回滚整文件粒度归 WP-04\n")

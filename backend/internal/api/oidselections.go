@@ -79,7 +79,7 @@ func (s *Server) handleSaveOIDSelections(c *gin.Context) {
 	if req.DeviceID != 0 {
 		var verified []string
 		for _, sel := range req.Selections {
-			if sel.VerifyStatus != nil && *sel.VerifyStatus == "verified" {
+			if sel.VerifyStatus != nil && *sel.VerifyStatus == "verified" && !(sel.SourceRef != nil && len(*sel.SourceRef) >= 9 && (*sel.SourceRef)[:9] == "user_kept") {
 				verified = append(verified, sel.OID)
 			}
 		}

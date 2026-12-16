@@ -41,6 +41,7 @@ const base = {
   'nav.deploy-center': 'Deploy center',
   'nav.cluster-deploy': 'Cluster deploy',
   'nav.config': 'Config generation',
+  'nav.ai-gen': 'AI Generation',
   'nav.templates': 'Templates',
   'nav.tasks': 'Tasks',
   'nav.config-management': 'Config management',

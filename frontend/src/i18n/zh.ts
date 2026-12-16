@@ -42,6 +42,7 @@ const base = {
   'nav.deploy-center': '部署中心',
   'nav.cluster-deploy': '集群部署',
   'nav.config': '配置生成',
+  'nav.ai-gen': 'AI 辅助生成',
   'nav.templates': '模板资产',
   'nav.tasks': '任务中心',
   'nav.config-management': '配置管理',

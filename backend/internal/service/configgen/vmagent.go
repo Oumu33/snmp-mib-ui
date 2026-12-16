@@ -78,7 +78,7 @@ func (s *Service) assembleVMAgent(plans []*DevicePlan, target *model.ConfigTarge
 			Message: "无设备计划且载体实例主机无组件输出抓取端点——禁生成零 job 空抓取配置"}
 	}
 	var b strings.Builder
-	b.WriteString("# mibui-fusion 平台生成 vmagent 抓取配置（scrape only——vmagent 无原生 SNMP，6.3.1/6.4.1）\n")
+	b.WriteString("# mibui-fusion 平台生成 vmagent 抓取配置（增量合并）（scrape only——vmagent 无原生 SNMP，6.3.1/6.4.1）\n")
 	if exporterAddr != "" {
 		b.WriteString(fmt.Sprintf("# 目标 exporter: %s\n", exporterAddr))
 	} else {

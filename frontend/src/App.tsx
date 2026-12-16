@@ -47,6 +47,7 @@ const DevicesPage = lazy(() => import('./pages/DevicesPage'));
 const DeployWizardPage = lazy(() => import('./pages/DeployWizardPage'));
 const DeployCenterPage = lazy(() => import('./pages/DeployCenterPage'));
 const ClusterDeployPage = lazy(() => import('./pages/ClusterDeployPage'));
+const AIGenPage = lazy(() => import('./pages/AIGenPage'));
 const ConfigGenPage = lazy(() => import('./pages/ConfigGenPage'));
 const ConfigManagementPage = lazy(() => import('./pages/ConfigManagementPage'));
 const DatasourcesPage = lazy(() => import('./pages/DatasourcesPage'));
@@ -111,6 +112,7 @@ const NAV_GROUPS: Array<NavGroup & { id: string; collapsedDefault: boolean; icon
       { key: 'deploy-center', to: '/deploy-center', ready: true, icon: Rocket },
       { key: 'cluster-deploy', to: '/cluster-deploy', ready: true, icon: Boxes },
       { key: 'config', to: '/config', ready: true, icon: FileCog },
+      { key: 'ai-gen', to: '/ai-gen', ready: true, icon: FileCog },
     ],
   },
   {
@@ -440,6 +442,7 @@ function Shell() {
               <Route path="/deploy-center" element={<DeployCenterPage role={role} />} />
               <Route path="/cluster-deploy" element={<ClusterDeployPage role={role} />} />
               <Route path="/config" element={<ConfigGenPage role={role} />} />
+              <Route path="/ai-gen" element={<AIGenPage />} />
               <Route path="/config-management" element={<ConfigManagementPage role={role} />} />
               <Route path="/datasources" element={<DatasourcesPage />} />
               <Route path="/panel-builder" element={<PanelBuilderPage />} />

@@ -2990,7 +2990,16 @@ export interface ConfigManagementCountsOut {
   undeployed_instances: number;
 }
 
-export function configGenNL(body: { text: string; device_ids?: number[]; target_instance_id?: number; version_id?: number }): Promise<{ data: { intent: { engine: string; metrics: string[] }; result: unknown }; generated_at: number }> {
+export function getAIModel(): Promise<{ data: { base_url: string; model: string; key_set: boolean } }> {
+  return request('/api/settings/ai-model');
+}
+export function putAIModel(body: { base_url: string; model: string; key?: string }): Promise<{ data: { base_url: string; model: string; key_set: boolean } }> {
+  return putJSON('/api/settings/ai-model', body);
+}
+export function panelNL(body: { text: string; context?: string }): Promise<{ data: { panel: { title: string; promql: string; unit: string; panel_type: string }; metrics_sampled: boolean } }> {
+  return postJSON('/api/panel-builder/nl', body);
+}
+export function configGenNL(body: { text: string; device_ids?: number[]; target_instance_id?: number; version_id?: number; context?: string; external_target?: { file_path: string; format: string } }): Promise<{ data: { intent: { engine: string; metrics: string[] }; result: unknown }; generated_at: number }> {
   return postJSON('/api/configgen/nl', body);
 }
 

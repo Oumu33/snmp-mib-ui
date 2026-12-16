@@ -21,7 +21,7 @@ import (
 	"mibui-fusion/backend/internal/repo"
 )
 
-const mibUploadMaxFiles = 50 // 单包文件数护栏（防误传整目录）
+const mibUploadMaxFiles = 500 // 单包文件数护栏（防误传整目录）
 
 func (s *Server) handleListMibPackages(c *gin.Context) {
 	pkgs, err := s.DB.ListMibPackages(c.Query("status"), c.Query("brand_key"), c.Query("q"))

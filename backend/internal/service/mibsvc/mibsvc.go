@@ -356,7 +356,7 @@ func identNames(ids []types.SmiIdentifier) []string {
 var smiMacros = map[string]bool{
 	"MODULE-IDENTITY": true, "OBJECT-IDENTITY": true, "OBJECT-TYPE": true, "NOTIFICATION-TYPE": true,
 	"TEXTUAL-CONVENTION": true, "OBJECT-GROUP": true, "NOTIFICATION-GROUP": true,
-	"MODULE-COMPLIANCE": true, "AGENT-CAPABILITIES": true, "TRAP-TYPE": true,
+	"MODULE-COMPLIANCE": true, "BITS": true, "AGENT-CAPABILITIES": true, "TRAP-TYPE": true,
 }
 
 // importResolvable 工作集内可解析性：被导入模块按名加载（文件在路径集内即可加载——预设种子/包目录），

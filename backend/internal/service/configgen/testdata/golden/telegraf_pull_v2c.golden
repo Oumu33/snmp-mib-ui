@@ -77,6 +77,9 @@
       name = "ifLastChange"
       oid = "1.3.6.1.2.1.2.2.1.9"
     [[inputs.snmp.table.field]]
+      name = "ifInUcastPkts"
+      oid = "1.3.6.1.2.1.2.2.1.12"
+    [[inputs.snmp.table.field]]
       name = "ifInDiscards"
       oid = "1.3.6.1.2.1.2.2.1.13"
     [[inputs.snmp.table.field]]

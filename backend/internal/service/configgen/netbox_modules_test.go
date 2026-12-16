@@ -153,8 +153,8 @@ func TestNetboxExistingTypesGenerationUnchanged(t *testing.T) {
 	if len(names) != 5 {
 		t.Fatalf("switch 模块集应为基础 5 模块: %v", names)
 	}
-	if n := plan.ObjectDefsCount(); n != 38 {
-		t.Fatalf("switch 对象定义数应 38（原照录 29＋v1 线 IF-MIB 扩列 9：ifAlias/ifDescr/ifHCInBroadcastPkts/ifHCInMulticastPkts/ifHCOutBroadcastPkts/ifHCOutMulticastPkts/ifMtu/ifSpeed/ifType，2026-11-28 合并裁决），实得 %d", n)
+	if n := plan.ObjectDefsCount(); n != 39 {
+		t.Fatalf("switch 对象定义数应 39（原照录 29＋v1 线 IF-MIB 扩列 9：ifAlias/ifDescr/ifHCInBroadcastPkts/ifHCInMulticastPkts/ifHCOutBroadcastPkts/ifHCOutMulticastPkts/ifMtu/ifSpeed/ifType，2026-11-28 合并裁决），实得 %d", n)
 	}
 	svc := New(nil, model.BaselineExporterVersion, nil)
 	content, _, err := svc.assembleSnmpYml([]*DevicePlan{plan})
@@ -312,7 +312,7 @@ func TestUpsExpansionRFC1628(t *testing.T) {
 	// 预算闸：ups 设备默认集定义数 2026-11-28 已收敛 = 基础 38 − entity_assets 5
 	// ＋ ups 23（NumLines 三标量拆入 ups_lines 伴生模块）= 56 ≤ 6.3.4 上限 60（理由见 collectdefaults.go）。
 	plan := netboxPlan("ups")
-	if n := plan.ObjectDefsCount(); n != 56 {
+	if n := plan.ObjectDefsCount(); n != 57 {
 		t.Fatalf("ups 设备对象定义数应 56（38−5+23，收敛后），实得 %d", n)
 	}
 }

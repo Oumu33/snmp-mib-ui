@@ -346,6 +346,10 @@ func NewRouter(s *Server) *gin.Engine {
 	// ===== 配置生成主链（WP-03 T13 点亮读侧；dispatch 已随 WP-04 批次二点亮——R1/G1/G2 前置闸全关后交割兑现）=====
 	r.POST("/api/configgen", s.handleConfigGen)
 	r.POST("/api/configgen/nl", s.handleConfigGenNL)
+	r.GET("/api/settings/ai-model", s.handleGetAIModel)
+	r.PUT("/api/settings/ai-model", s.handlePutAIModel)
+	r.GET("/api/settings/ai-profiles", s.handleGetAIProfiles)
+	r.PUT("/api/settings/ai-profiles", s.handlePutAIProfiles)
 	r.POST("/api/configgen/ingest-check", s.handleIngestCheck)
 	r.POST("/api/configgen/linked-dispatch", s.handleLinkedDispatch)
 	r.GET("/api/configgen/linked-dispatch/:id", s.handleGetLinkedDispatch)
@@ -462,6 +466,7 @@ func NewRouter(s *Server) *gin.Engine {
 	// ===== 面板构建器（优先2）：目录/组装/预览/构建 CRUD/Grafana 下发 =====
 	r.GET("/api/panel-builder/catalog", s.handlePanelBuilderCatalog)
 	r.POST("/api/panel-builder/assemble", s.handlePanelBuilderAssemble)
+	r.POST("/api/panel-builder/nl", s.handlePanelNL)
 	r.POST("/api/panel-builder/preview", s.handlePanelBuilderPreview)
 	r.GET("/api/panel-builder/grafana-datasources", s.handlePanelBuilderGrafanaDatasources)
 	r.GET("/api/panel-builds", s.handleListPanelBuilds)

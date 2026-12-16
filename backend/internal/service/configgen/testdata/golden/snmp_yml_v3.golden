@@ -1,4 +1,4 @@
-# mibui-fusion 平台生成 snmp.yml（组装预览）
+# mibui-fusion 平台生成 snmp.yml（组装预览，增量合并）
 # 生成引擎基准版本: v0.31.0（定版点 1）
 # 版本与哈希由 config_versions 承载（origin=generated，status=generated，content_hash=整文件 sha256）
 # 6.4.2.1：module 粒度生成/校验/留版本；下发与回滚整文件粒度归 WP-04
@@ -529,6 +529,41 @@ modules:
         oid: 1.3.6.1.2.1.2.2.1.9
         type: gauge
         help: "状态变化时刻（须结合 sysUpTime 换算真实时刻，禁显 TimeTicks 原值） (1.3.6.1.2.1.2.2.1.9)"
+        indexes:
+          - labelname: ifIndex
+            type: Integer32
+        lookups:
+          - labels:
+              - ifIndex
+            labelname: ifName
+            oid: 1.3.6.1.2.1.31.1.1.1.1
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifAlias
+            oid: 1.3.6.1.2.1.31.1.1.1.18
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifDescr
+            oid: 1.3.6.1.2.1.2.2.1.2
+            type: DisplayString
+          - labels:
+              - ifIndex
+            labelname: ifType
+            oid: 1.3.6.1.2.1.2.2.1.3
+          - labels:
+              - ifIndex
+            labelname: ifMtu
+            oid: 1.3.6.1.2.1.2.2.1.4
+          - labels:
+              - ifIndex
+            labelname: ifSpeed
+            oid: 1.3.6.1.2.1.2.2.1.5
+      - name: ifInUcastPkts
+        oid: 1.3.6.1.2.1.2.2.1.12
+        type: counter
+        help: "入单播包 (1.3.6.1.2.1.2.2.1.12)"
         indexes:
           - labelname: ifIndex
             type: Integer32

@@ -619,7 +619,7 @@ export default function ConfigGenPage({ role }: { role: string | null }) {
             if (c?.status === 'pass' && c.out) {
               rows.push({ oid: o.oid, oid_name: o.name, kept: false,
                 ref: `oid-test pass cls=ok dur=${c.out.duration_ms}ms device=${d.mgmt_ip}` });
-            } else if (c?.status === 'fail' && keeps.has(cellKey(d.id, o.oid))) {
+            } else if (keeps.has(cellKey(d.id, o.oid))) {
               const cls = c.out ? CLASS_LABEL[c.out.classification] ?? c.out.classification : (c.error ?? 'fail');
               rows.push({ oid: o.oid, oid_name: o.name, kept: true,
                 ref: `user_kept_after_failed_test(${cls})；实测明细见审计 device_oid_test device=${d.mgmt_ip}` });
@@ -936,7 +936,7 @@ export default function ConfigGenPage({ role }: { role: string | null }) {
 
 
   return (
-    <div className="ledger-page flex-1 overflow-auto p-1">
+    <div className="ledger-page min-w-0 flex-1 overflow-auto p-1">
       {/* 第三轮 类型B 台账骨架：统计卡（数字取页面已加载列表计数，纯展示） */}
       <StatCardGrid>
         <StatCard icon={Router} label={t('cg.stat.devices')} value={devices.length} sub={t('cg.stat.devicesSub')} />

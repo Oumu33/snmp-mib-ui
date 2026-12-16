@@ -105,6 +105,7 @@ export const CONFIG_MODULES: CatalogModule[] = [
           { oid: '1.3.6.1.2.1.2.2.1.7', name: 'ifAdminStatus', help: '管理状态（状态带不画折线）', helpEn: 'Admin status (state band, no line chart)' },
           { oid: '1.3.6.1.2.1.2.2.1.8', name: 'ifOperStatus', help: '运行状态（画状态带；admin 与 oper 必须可对照）', helpEn: 'Oper status (state band; must be comparable with admin status)' },
           { oid: '1.3.6.1.2.1.2.2.1.9', name: 'ifLastChange', unit: '10ms ticks', help: '状态变化时刻（须结合 sysUpTime 换算真实时刻，禁显 TimeTicks 原值）', helpEn: 'Last status-change time (convert with sysUpTime to wall-clock; never show raw TimeTicks)' },
+          { oid: '1.3.6.1.2.1.2.2.1.12', name: 'ifInUcastPkts', unit: 'packets', help: '入单播包', helpEn: 'Ingress unicast packets' },
           { oid: '1.3.6.1.2.1.2.2.1.13', name: 'ifInDiscards', unit: 'packets', help: '入丢弃（清零兜底同规）', helpEn: 'Ingress discards (counter-reset fallback applies)' },
           { oid: '1.3.6.1.2.1.2.2.1.14', name: 'ifInErrors', unit: 'packets', help: '入错包', helpEn: 'Ingress errors' },
           { oid: '1.3.6.1.2.1.2.2.1.19', name: 'ifOutDiscards', unit: 'packets', help: '出丢弃', helpEn: 'Egress discards' },

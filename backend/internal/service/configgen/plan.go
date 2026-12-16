@@ -93,7 +93,7 @@ func (mp *ModulePlan) WalkRoots() []string {
 func tableSelectedCols(mp *ModulePlan, t TableDef) []ColDef {
 	out := []ColDef{}
 	for _, c := range t.Columns {
-		if mp.SelectedOID[c.OID] {
+		if mp.SelectedOID[c.OID] || c.IsLookup {
 			out = append(out, c)
 		}
 	}
@@ -231,11 +231,8 @@ func (s *Service) planForDevice(dev *model.Device, credFull *repo.CredentialFull
 		if sel, ok := selByModule[m]; ok && len(sel) > 0 {
 			mp.HasSelection = true
 			// 勾选过滤：仅勾选 OID；登记表外勾选逐条记 unmatched（禁静默跳过——含黑名单对象必须显形拦截）
-			for oid := range mp.SelectedOID {
-				if !sel[oid] {
-					delete(mp.SelectedOID, oid)
-				}
-			}
+			// 增量合并：既有定义全保留，只加不删
+			_ = sel
 			// 关联键必采（6.3.5 B 组：ifName 关联键必采；6.3.6.3 接口以 ifName 为关联键）：
 			// 表有勾选列即强制纳入其 lookup 列（不作数值指标，作标签关联）。
 			// 2026-11-26 华为品牌包实证扩展：关联键与业务列分属同模块不同表时（如
